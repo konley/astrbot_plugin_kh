@@ -1,0 +1,301 @@
+{
+  "command_prefix": {
+    "description": "指令触发前缀",
+    "type": "string",
+    "default": "/",
+    "hint": "默认使用 /（区别于 Yunzai 原版 #，避免与同群其他 kh 插件冲突）"
+  },
+  "group_blacklist": {
+    "description": "群黑名单（静默记录，仅 Bot 管理员可触发）",
+    "type": "list",
+    "default": [],
+    "hint": "填入群号字符串。黑名单群内仍静默采集身份与发言指标，不推送变更/退群/拍一拍，普通群员无法触发任何指令，仅管理员本人可用。"
+  },
+  "group_whitelist": {
+    "description": "采集群白名单（留空则对所有群生效）",
+    "type": "list",
+    "default": [],
+    "hint": "配置后仅对这些群进行自动采集与定时更新，同时使不采集黑名单失效。"
+  },
+  "no_record_groups": {
+    "description": "完全不采集群列表",
+    "type": "list",
+    "default": [],
+    "hint": "完全跳过成员身份与发言采集的群号列表（仅在白名单为空时生效）。"
+  },
+  "user_blacklist": {
+    "description": "用户黑名单（QQ 号）",
+    "type": "list",
+    "default": [],
+    "hint": "名单内用户不会被记录任何群的身份变化或发言统计。"
+  },
+  "linked_groups": {
+    "description": "互通组配置",
+    "type": "list",
+    "default": [],
+    "hint": "每项为一组互通群号，可用逗号或空格分隔（例如 \"114514,1919810\"），也支持 JSON 数组字符串。"
+  },
+  "max_save_length": {
+    "description": "单群每人最多保留历史条数",
+    "type": "int",
+    "default": 100,
+    "hint": "超过上限时自动淘汰最早记录（1-500）"
+  },
+  "max_render_length": {
+    "description": "/kh 或 /开合 默认展示最近条数",
+    "type": "int",
+    "default": 10,
+    "hint": "大写 /KH 可绕过此限制展示全部记录（1-100）"
+  },
+  "reverse_history_threshold": {
+    "description": "历史卡片自适应倒序阈值",
+    "type": "int",
+    "default": 999,
+    "hint": "渲染条数超过此值时最新记录排在前面；0 始终倒序，999 始终正序。"
+  },
+  "monitor_cd": {
+    "description": "发言触发身份检测个人冷却（秒）",
+    "type": "int",
+    "default": 600,
+    "hint": "同一群内同一成员两次检测的最小间隔（5-86400）"
+  },
+  "auto_update_groups": {
+    "description": "定时自动更新全员信息的群列表",
+    "type": "list",
+    "default": []
+  },
+  "update_schedule": {
+    "description": "定时全员更新 Cron 表达式",
+    "type": "string",
+    "default": "30 3 * * *",
+    "hint": "5 字段 Cron（分 时 日 月 周），默认每天 03:30"
+  },
+  "orphan_scan_schedule": {
+    "description": "闲置头像归档扫描 Cron 表达式",
+    "type": "string",
+    "default": "30 4 * * *",
+    "hint": "默认每天 04:30"
+  },
+  "notify_groups": {
+    "description": "实时身份变更推送群列表",
+    "type": "list",
+    "default": [],
+    "hint": "群员改名/换头像/换头衔等后发言会主动推送对比卡片；处于群黑名单中的群不会推送。"
+  },
+  "max_notify_render_length": {
+    "description": "实时推送卡片展示历史条数",
+    "type": "int",
+    "default": 2
+  },
+  "notify_default_avatar": {
+    "description": "默认推送：头像变更",
+    "type": "bool",
+    "default": true
+  },
+  "notify_default_nickname": {
+    "description": "默认推送：昵称变更",
+    "type": "bool",
+    "default": true
+  },
+  "notify_default_title": {
+    "description": "默认推送：头衔变更",
+    "type": "bool",
+    "default": true
+  },
+  "notify_default_card": {
+    "description": "默认推送：群名片变更",
+    "type": "bool",
+    "default": true
+  },
+  "notify_default_role": {
+    "description": "默认推送：群权限变更",
+    "type": "bool",
+    "default": true
+  },
+  "notify_rules_groups": {
+    "description": "分群推送规则覆盖（JSON 字符串）",
+    "type": "text",
+    "default": "{}",
+    "hint": "留空或 {} 使用默认规则；示例：{\"123456\": {\"avatar\": true, \"nickname\": false, \"title\": false, \"card\": false, \"role\": false}}"
+  },
+  "leave_notice_all_groups": {
+    "description": "是否全群开启退群通报",
+    "type": "bool",
+    "default": false
+  },
+  "leave_notice_groups": {
+    "description": "退群通报群列表",
+    "type": "list",
+    "default": [],
+    "hint": "仅在未开启全群退群通报时生效；群黑名单内不通报。"
+  },
+  "rank_limit": {
+    "description": "排行榜最多展示人数",
+    "type": "int",
+    "default": 50
+  },
+  "rank_show_left_members": {
+    "description": "排行榜显示已退群成员",
+    "type": "bool",
+    "default": true,
+    "hint": "开启后置灰半透明显示，关闭则隐藏（仅影响老/小资历、换头/马甲/专一及 QQ 号榜）"
+  },
+  "wordcloud_rank_limit": {
+    "description": "词云排行展示前 N 个",
+    "type": "int",
+    "default": 20
+  },
+  "render_scale": {
+    "description": "全局出图渲染缩放百分比",
+    "type": "int",
+    "default": 120,
+    "hint": "50-200，越大越清晰但内存与耗时增加"
+  },
+  "browser_idle_seconds": {
+    "description": "Chromium 空闲自动回收秒数",
+    "type": "int",
+    "default": 180,
+    "hint": "空闲超过该时间自动关闭浏览器释放内存（建议 120-300）"
+  },
+  "poke_enabled": {
+    "description": "启用拍一拍快速查身份",
+    "type": "bool",
+    "default": false,
+    "hint": "默认关闭（避免与 astrbot_plugin_pokepro 等拍一拍插件并发冲突）"
+  },
+  "poke_groups": {
+    "description": "拍一拍生效群列表（留空则全群）",
+    "type": "list",
+    "default": []
+  },
+  "poke_earliest_count": {
+    "description": "拍一拍展示最早记录条数",
+    "type": "int",
+    "default": 2
+  },
+  "poke_latest_count": {
+    "description": "拍一拍展示最近记录条数",
+    "type": "int",
+    "default": 3
+  },
+  "poke_render_scale": {
+    "description": "拍一拍渲染缩放百分比",
+    "type": "int",
+    "default": 100
+  },
+  "poke_recall_seconds": {
+    "description": "拍一拍出图后自动撤回秒数（0 不撤回，最大 120）",
+    "type": "int",
+    "default": 60
+  },
+  "poke_cooldown_seconds": {
+    "description": "拍一拍冷却时间（秒）",
+    "type": "int",
+    "default": 30
+  },
+  "poke_cooldown_messages": {
+    "description": "拍一拍被拍者冷却消息数",
+    "type": "int",
+    "default": 10
+  },
+  "guess_window_days": {
+    "description": "猜群友活跃统计窗口（天）",
+    "type": "int",
+    "default": 7,
+    "hint": "优先从最近 N 天发言最活跃的群友中抽选（1-90）"
+  },
+  "guess_pool_size": {
+    "description": "猜群友候选池人数上限",
+    "type": "int",
+    "default": 20,
+    "hint": "防止大群抽到不熟的潜水员，默认取前 20 位熟面孔（5-100）"
+  },
+  "guess_use_honor": {
+    "description": "猜群友统计不足时使用群荣誉接口补齐",
+    "type": "bool",
+    "default": true,
+    "hint": "调用 get_group_honor_info 拉取龙王/群聊之火/炽焰/快乐之源/小春笋作为冷启动候选"
+  },
+  "recall_policy": {
+    "description": "贴表情☝️/引用/撤回权限策略",
+    "type": "string",
+    "default": "requester_or_admin",
+    "options": ["requester_or_admin", "admin_only", "anyone"],
+    "hint": "仅限撤回本插件 24h 内发出的消息；默认仅原触发者或管理员可撤回。"
+  },
+  "message_stats_enabled": {
+    "description": "启用群发言指标统计",
+    "type": "bool",
+    "default": true,
+    "hint": "默认仅记录时间/长度/类型/提及关系，不保存聊天正文。"
+  },
+  "message_stats_retention_days": {
+    "description": "发言指标保留天数",
+    "type": "int",
+    "default": 730
+  },
+  "message_stats_exclude_groups": {
+    "description": "发言统计排除群列表",
+    "type": "list",
+    "default": []
+  },
+  "message_stats_others_detail": {
+    "description": "查询他人发言统计/关系图/词云权限",
+    "type": "string",
+    "default": "admin",
+    "options": ["off", "admin", "master", "all"]
+  },
+  "message_stats_rollup": {
+    "description": "开启每日/每小时汇总归档",
+    "type": "bool",
+    "default": false
+  },
+  "message_stats_hourly_days": {
+    "description": "小时汇总保留天数",
+    "type": "int",
+    "default": 180
+  },
+  "message_stats_backfill": {
+    "description": "历史发言自动补录模式",
+    "type": "string",
+    "default": "manual",
+    "options": ["manual", "recent", "on", "off"],
+    "hint": "默认 manual 仅手动触发 /kh补录"
+  },
+  "message_stats_backfill_days": {
+    "description": "补录默认回溯天数（0 表示保留期下界）",
+    "type": "int",
+    "default": 0
+  },
+  "message_stats_auto_backfill_days": {
+    "description": "自动补录回溯天数",
+    "type": "int",
+    "default": 30
+  },
+  "message_stats_relation_members": {
+    "description": "关系网默认展示人数（3-50）",
+    "type": "int",
+    "default": 15
+  },
+  "message_stats_retain_text": {
+    "description": "保存消息正文（仅用于词云，需先放置 fulltext.txt 授权文件）",
+    "type": "bool",
+    "default": false,
+    "hint": "必须同时存在通过 SHA-256 校验的 data/plugin_data/astrbot_plugin_kh/fulltext.txt 才会生效。"
+  },
+  "message_stats_text_groups": {
+    "description": "正文留存限定群列表（留空则全部允许群）",
+    "type": "list",
+    "default": []
+  },
+  "message_stats_text_retention_days": {
+    "description": "正文留存天数",
+    "type": "int",
+    "default": 90
+  },
+  "message_stats_text_per_user": {
+    "description": "单群每人最多留存正文条数",
+    "type": "int",
+    "default": 2000
+  }
+}

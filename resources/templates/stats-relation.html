@@ -1,0 +1,728 @@
+﻿<!--
+ * @Author: 渔火Arcadia  https://github.com/yhArcadia
+ * @Date: 2026-12-11 23:26:20
+ * @LastEditors: 渔火Arcadia
+ * @LastEditTime: 2026-12-23 20:08:46
+ * @FilePath: /kh-plugin/resources/template/stats-relation.html
+ * @Description: 
+ * 
+ * Copyright (c) 2026 by 渔火Arcadia 1761869682@qq.com, All Rights Reserved. 
+-->
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1000" />
+<title>{{ target }}</title>
+<style>{{ khFontCss | safe }}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1000px;
+    background: #eef2f7;
+    color: #1e293b;
+    -webkit-font-smoothing: antialiased;
+    padding: 24px 26px 22px;
+  }
+  .main-card {
+    background: #ffffff;
+    border-radius: 18px;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    border: 1px solid #e2e8f0;
+    padding: 26px 28px 24px;
+  }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 18px; border-bottom: 1px solid #edf2f7; margin-bottom: 18px; }
+  .brand-tag { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #64748b; margin-bottom: 4px; }
+  .title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .title { font-size: 23px; font-weight: 800; color: #0f172a; letter-spacing: 0.2px; max-width: 430px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge-range { font-size: 12px; font-weight: 700; color: #2563eb; background: #eff6ff; border: 1px solid #bfdbfe; padding: 2px 10px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
+  .subtitle { font-size: 13px; color: #64748b; }
+  .kpi-row { display: flex; gap: 10px; }
+  .kpi-pill { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 14px; text-align: right; min-width: 86px; }
+  .kpi-label { font-size: 11px; color: #64748b; display: block; margin-bottom: 2px; }
+  .kpi-val { font-size: 18px; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums; }
+  .kpi-val.c-blue { color: #3b82f6; }
+  .kpi-val.c-coral { color: #ef6c57; }
+  .graph-box { background: #fafcff; border: 1px solid #e8eef6; border-radius: 14px; padding: 12px 0 14px; margin-bottom: 18px; position: relative; }
+  #graph-svg { display: block; width: 890px; height: 610px; margin: 0 auto; }
+  .legend-bar {
+    display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px auto 0; width: fit-content;
+    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 999px; padding: 5px 16px; font-size: 11.5px; color: #64748b;
+  }
+  .fallback-panel { display: none; padding: 36px 24px; text-align: center; }
+  .fallback-title { font-size: 15px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+  .fallback-desc { font-size: 12.5px; color: #64748b; margin-bottom: 16px; }
+  .fallback-list { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+  .fallback-user { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 16px; min-width: 180px; text-align: left; }
+  .bottom-grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 16px; }
+  .sub-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px 18px; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .sec-title { font-size: 14.5px; font-weight: 800; color: #0f172a; padding-left: 10px; border-left: 3.5px solid #426f9d; line-height: 1.1; }
+  .sec-hint { font-size: 11px; color: #64748b; }
+  .cp-list { display: flex; flex-direction: column; gap: 11px; }
+  .cp-row { display: grid; grid-template-columns: 1fr 28px 18px 28px 1fr; align-items: center; gap: 6px; }
+  .cp-track { position: relative; height: 26px; background: #edf2f7; border-radius: 6px; overflow: hidden; display: flex; align-items: center; }
+  .cp-track.left { justify-content: flex-end; }
+  .cp-track.right { justify-content: flex-start; }
+  .cp-fill { height: 100%; border-radius: 6px; opacity: 0.28; position: absolute; top: 0; }
+  .cp-track.left .cp-fill { right: 0; }
+  .cp-track.right .cp-fill { left: 0; }
+  .cp-bar-accent { position: absolute; bottom: 0; height: 3.5px; border-radius: 2px; }
+  .cp-track.left .cp-bar-accent { right: 0; }
+  .cp-track.right .cp-bar-accent { left: 0; }
+  .cp-text { position: relative; z-index: 2; padding: 0 8px; font-size: 12px; font-weight: 600; color: #1e293b; display: flex; align-items: center; gap: 5px; white-space: nowrap; max-width: 100%; }
+  .cp-name { overflow: hidden; text-overflow: ellipsis; max-width: 96px; }
+  .cp-num { font-size: 11.5px; font-weight: 700; color: #475569; font-variant-numeric: tabular-nums; }
+  .cp-ava { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #ffffff; overflow: hidden; border: 2px solid #cbd5e1; flex-shrink: 0; }
+  .cp-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cp-mid { text-align: center; font-size: 12px; font-weight: 700; color: #94a3b8; }
+  .bf-legend { display: flex; justify-content: center; gap: 18px; font-size: 11px; font-weight: 700; margin-bottom: 10px; }
+  .bf-list { display: flex; flex-direction: column; gap: 8px; }
+  .bf-row { display: grid; grid-template-columns: 1fr 94px 1fr; align-items: center; gap: 8px; height: 22px; }
+  .bf-side { display: flex; align-items: center; gap: 6px; height: 100%; }
+  .bf-side.left { justify-content: flex-end; }
+  .bf-side.right { justify-content: flex-start; }
+  .bf-bar { height: 12px; border-radius: 3px; min-width: 4px; }
+  .bf-bar.out { background: #4f7df3; }
+  .bf-bar.in { background: #ef6c57; }
+  .bf-num { font-size: 11px; font-weight: 600; color: #64748b; font-variant-numeric: tabular-nums; }
+  .bf-mid { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 11.5px; font-weight: 600; color: #334155; overflow: hidden; }
+  .bf-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .bf-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bf-types { display: flex; flex-direction: column; gap: 10px; padding: 2px 4px; }
+  .bf-type { display: grid; grid-template-columns: 76px 1fr 132px; align-items: center; gap: 8px; }
+  .bf-type-label { font-size: 12px; font-weight: 700; color: #334155; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .bf-type-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .bf-type-track { height: 12px; border-radius: 6px; background: #edf2f7; overflow: hidden; }
+  .bf-type-fill { height: 100%; border-radius: 6px; }
+  .bf-type-val { font-size: 11.5px; color: #64748b; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pie-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pie-block { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .pie-title { font-size: 11.5px; font-weight: 700; color: #475569; }
+  .pie { width: 148px; height: 148px; border-radius: 50%; position: relative; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .04); }
+  .pie-hole { position: absolute; inset: 27px; border-radius: 50%; background: #f8fafc; display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums; }
+  .pie-legend { width: 100%; display: flex; flex-direction: column; gap: 3px; }
+  .pie-legend-row { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: #475569; }
+  .pie-legend-row i { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .pie-legend-row span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pie-legend-row em { font-style: normal; color: #94a3b8; font-variant-numeric: tabular-nums; }
+  .bf-mybar { margin-top: 14px; padding: 0 4px; }
+  .bf-mybar-label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #64748b; margin-bottom: 5px; }
+  .bf-mybar-track { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: #edf2f7; }
+  .bf-mybar-out { background: #4f7df3; height: 100%; }
+  .bf-mybar-in { background: #ef6c57; height: 100%; }
+  .empty-tip { font-size: 12px; color: #94a3b8; text-align: center; padding: 18px 0; }
+  .footer { margin-top: 14px; display: flex; justify-content: center; font-size: 11.5px; color: #94a3b8; padding: 0 6px; }
+</style>
+<style>body { zoom: 2; transform-origin: 0 0; }</style>
+</head>
+<body id="container">
+  <div class="main-card">
+    <div class="header">
+      <div>
+        <div class="brand-tag">KH-PLUGIN · 群发言统计</div>
+        <div class="title-row">
+          <div class="title">{{ target }}</div>
+        </div>
+        <div class="subtitle">{{ stats }}</div>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi-pill"><span class="kpi-label" id="kpi-label-total">总互动</span><span class="kpi-val">{{ total }}</span></div>
+        <div class="kpi-pill"><span class="kpi-label">@ 提及</span><span class="kpi-val c-blue">{{ (kinds.at if kinds else 0) }}</span></div>
+        <div class="kpi-pill"><span class="kpi-label">回复</span><span class="kpi-val c-coral">{{ (kinds.reply if kinds else 0) }}</span></div>
+        <div class="kpi-pill"><span class="kpi-label" id="kpi-label-people">参与人数</span><span class="kpi-val">{{ people }}</span></div>
+      </div>
+    </div>
+
+    <div class="graph-box">
+      <svg id="graph-svg" viewBox="0 0 890 610" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="legend-bar" id="legend-bar">
+        <span>色 A</span>
+        <svg width="78" height="12" viewBox="0 0 78 12">
+          <defs>
+            <linearGradient id="lg-demo" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#3b82f6" />
+              <stop offset="68%" stop-color="#3b82f6" />
+              <stop offset="100%" stop-color="#ef6c57" />
+            </linearGradient>
+          </defs>
+          <path d="M 2 1 L 76 4.8 L 76 7.2 L 2 11 Z" fill="url(#lg-demo)" opacity="0.82" />
+        </svg>
+        <span>色 B</span>
+        <span style="color:#cbd5e1;">|</span>
+        <span>连线两端，较粗的、颜色侵占更多的一端，对应主动发起at更多的一方</span>
+      </div>
+      <div class="fallback-panel" id="fallback-panel">
+        <div class="fallback-title">当前时间范围内互动成员较少，已切换为简洁榜单</div>
+        <div class="fallback-desc">当参与互动成员达到 3 人及以上时，将自动生成环形关系网。</div>
+        <div class="fallback-list" id="fallback-list"></div>
+      </div>
+    </div>
+
+    <div class="bottom-grid">
+      <div class="sub-card">
+        <div class="sec-head">
+          <div class="sec-title" id="cp-title">模范CP</div>
+        </div>
+        <div class="cp-list" id="board-mutual"></div>
+      </div>
+      <div class="sub-card">
+        <div class="sec-head">
+          <div class="sec-title" id="bf-title">互动画像</div>
+        </div>
+        <div class="bf-legend">
+          <span style="color:#4f7df3;" id="bf-legend-left">主动out</span>
+          <span style="color:#ef6c57;" id="bf-legend-right">被in</span>
+        </div>
+        <div class="bf-list" id="board-butterfly"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>{{ footer }}</span>
+  </div>
+
+  <!-- 安全数据桥接层：由 art-template 转义，防止特殊字符破坏内联 JS -->
+  <div id="data-bridge" style="display:none;">
+    <div id="db-nodes">
+      {% for n in nodes %}
+      <i data-id="{{ n.id }}" data-name="{{ n.name }}" data-index="{{ n.index }}" data-in="{{ n['in'] }}" data-out="{{ n.out }}" data-total="{{ n.total }}" data-focus="{{ (1 if n.focus else '') }}" data-avatar="{{ n.avatar  or  '' }}" data-color="{{ n.accentColor  or  n.color  or  '' }}"></i>
+      {% endfor %}
+    </div>
+    <div id="db-lines">
+      {% for l in lines %}
+      <i data-from="{{ l.from }}" data-to="{{ l.to }}" data-n="{{ l.n }}"></i>
+      {% endfor %}
+    </div>
+    <div id="db-mutual">
+      {% for m in mutual %}
+      <i data-a="{{ m.a }}" data-b="{{ m.b }}" data-aname="{{ m.aName }}" data-bname="{{ m.bName }}" data-na="{{ m.nA }}" data-nb="{{ m.nB }}" data-n="{{ m.n }}" data-aavatar="{{ m.aAvatar  or  '' }}" data-acolor="{{ m.aColor  or  '' }}" data-bavatar="{{ m.bAvatar  or  '' }}" data-bcolor="{{ m.bColor  or  '' }}"></i>
+      {% endfor %}
+    </div>
+  </div>
+
+<script>
+(function () {
+  // ===== 关系网视觉参数=====
+  // 边两端颜色切换带的宽度（像素，沿两端连线方向）
+  const EDGE_SWITCH_WIDTH_PX = 20;
+  const DATA = {
+    nodes: Array.from(document.querySelectorAll("#db-nodes i")).map(el => ({
+      id: el.dataset.id, name: el.dataset.name, index: Number(el.dataset.index) || 0,
+      in: Number(el.dataset.in) || 0, out: Number(el.dataset.out) || 0, total: Number(el.dataset.total) || 0,
+      avatar: el.dataset.avatar || "", accentColor: el.dataset.color || "", focus: el.dataset.focus === "1"
+    })),
+    lines: Array.from(document.querySelectorAll("#db-lines i")).map(el => ({
+      from: el.dataset.from, to: el.dataset.to, n: Number(el.dataset.n) || 0
+    })),
+    mutual: Array.from(document.querySelectorAll("#db-mutual i")).map(el => ({
+      a: el.dataset.a, b: el.dataset.b, aName: el.dataset.aname, bName: el.dataset.bname,
+      aAvatar: el.dataset.aavatar || "", bAvatar: el.dataset.bavatar || "",
+      aColor: el.dataset.acolor || "", bColor: el.dataset.bcolor || "",
+      nA: Number(el.dataset.na) || 0, nB: Number(el.dataset.nb) || 0, n: Number(el.dataset.n) || 0
+    }))
+  };
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs = {}, text = null) => {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (text !== null) node.textContent = text;
+    return node;
+  };
+  const splitGraphemes = (str) => (typeof Intl !== "undefined" && Intl.Segmenter)
+    ? Array.from(new Intl.Segmenter("zh", { granularity: "grapheme" }).segment(str), s => s.segment)
+    : Array.from(str);
+  const truncateName = (str, maxW = 10) => {
+    const chars = splitGraphemes(String(str || "").trim());
+    let w = 0, out = "";
+    for (const ch of chars) {
+      const cw = /[\u0000-\u00ff]/.test(ch) ? 1 : 2;
+      if (w + cw > maxW) return out + "…";
+      out += ch; w += cw;
+    }
+    return out || "?";
+  };
+  const firstGrapheme = (str) => splitGraphemes(String(str || "").trim())[0] || "?";
+  const escHtml = (str) => String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+  function hexToHsl(hex) {
+    let c = String(hex || "").replace("#", "");
+    if (c.length === 3) c = c.split("").map(x => x + x).join("");
+    if (c.length !== 6) return null;
+    const r = parseInt(c.slice(0, 2), 16) / 255, g = parseInt(c.slice(2, 4), 16) / 255, b = parseInt(c.slice(4, 6), 16) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    let h = 0;
+    if (d !== 0) {
+      if (max === r) h = ((g - b) / d) % 6; else if (max === g) h = (b - r) / d + 2; else h = (r - g) / d + 4;
+      h = (h * 60 + 360) % 360;
+    }
+    return { h, s, l };
+  }
+  function hslToHex(h, s, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) [r, g, b] = [c, x, 0]; else if (h < 120) [r, g, b] = [x, c, 0];
+    else if (h < 180) [r, g, b] = [0, c, x]; else if (h < 240) [r, g, b] = [0, x, c];
+    else if (h < 300) [r, g, b] = [x, 0, c]; else [r, g, b] = [c, 0, x];
+    const toHex = v => Math.max(0, Math.min(255, Math.round((v + m) * 255))).toString(16).padStart(2, "0");
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+  const hueDist = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+  const MORANDI_HUES = [210, 345, 152, 32, 265, 188, 12, 95, 295, 48, 170, 232];
+
+  const rawNodes = DATA.nodes, rawLines = DATA.lines;
+  const pairMap = new Map();
+  rawLines.forEach(l => {
+    const u = String(l.from), v = String(l.to);
+    if (u === v) return;
+    const key = u < v ? `${u}|${v}` : `${v}|${u}`;
+    if (!pairMap.has(key)) pairMap.set(key, { a: u < v ? u : v, b: u < v ? v : u, nA: 0, nB: 0 });
+    const p = pairMap.get(key);
+    if (u === p.a) p.nA += l.n; else p.nB += l.n;
+  });
+  const pairs = Array.from(pairMap.values()).filter(p => p.nA + p.nB > 0);
+
+  const adj = new Map();
+  pairs.forEach(p => {
+    const w = p.nA + p.nB;
+    if (!adj.has(p.a)) adj.set(p.a, []); if (!adj.has(p.b)) adj.set(p.b, []);
+    adj.get(p.a).push({ id: p.b, w }); adj.get(p.b).push({ id: p.a, w });
+  });
+
+  const colorMap = new Map();
+  // 全局冲突消解：与所有已选颜色比较（不只是相连的邻居），阈值随人数自适应
+  const usedHues = [];
+  const minHueGap = Math.max(14, Math.min(38, 300 / Math.max(1, rawNodes.length)));
+  rawNodes.forEach((n, idx) => {
+    const id = String(n.id);
+    const parsed = hexToHsl(n.accentColor);
+    let baseH = parsed ? parsed.h : MORANDI_HUES[Math.abs(Number(n.id) || idx) % MORANDI_HUES.length];
+    const baseS = parsed ? Math.min(0.62, Math.max(0.36, parsed.s)) : 0.48;
+    const baseL = parsed ? Math.min(0.48, Math.max(0.34, parsed.l)) : 0.44;
+    if (usedHues.some(h => hueDist(baseH, h) < minHueGap)) {
+      let bestH = baseH, bestMin = -1, bestShift = Infinity;
+      for (let cand = 0; cand < 360; cand += 5) {
+        let minD = Infinity;
+        for (const h of usedHues) minD = Math.min(minD, hueDist(cand, h));
+        const shift = hueDist(cand, baseH);
+        if (minD > bestMin + 0.01 || (Math.abs(minD - bestMin) <= 0.01 && shift < bestShift)) {
+          bestMin = minD; bestH = cand; bestShift = shift;
+        }
+      }
+      baseH = bestH;
+    }
+    usedHues.push(baseH);
+    colorMap.set(id, { hex: hslToHex(baseH, baseS, baseL), h: baseH });
+  });
+
+  const nodeInfoMap = new Map(rawNodes.map(n => [String(n.id), { ...n, color: colorMap.get(String(n.id)).hex }]));
+
+  const focusNodes = rawNodes.filter(n => n.focus);
+  const focusCount = focusNodes.length;
+  const focusIdSet = new Set(focusNodes.map(n => String(n.id)));
+  const isFocusId = id => focusIdSet.has(String(id));
+  const edgeCount = (fromId, toId) => {
+    const line = DATA.lines.find(item => String(item.from) === String(fromId) && String(item.to) === String(toId));
+    return line ? line.n : 0;
+  };
+  if (focusCount) {
+    const single = focusCount === 1;
+    const cpTitle = document.getElementById("cp-title");
+    if (cpTitle) cpTitle.textContent = single ? "我和 TA 们最互关" : "目标们的互关";
+    const kpiTotal = document.getElementById("kpi-label-total");
+    if (kpiTotal) kpiTotal.textContent = single ? "我的互动" : "目标互动";
+    const kpiPeople = document.getElementById("kpi-label-people");
+    if (kpiPeople) kpiPeople.textContent = "图内成员";
+    const bfHint = document.getElementById("bf-hint");
+    if (bfHint) bfHint.textContent = "按互动对象（含回复）";
+    const bfTitle = document.getElementById("bf-title");
+    if (bfTitle) bfTitle.textContent = single ? "我的 @ 分布" : "目标 @ 分布";
+    const bfLegend = document.querySelector(".bf-legend");
+    if (bfLegend) bfLegend.style.display = "none";
+  }
+
+  const cpBox = document.getElementById("board-mutual");
+  const focusFirst = m => {
+    if (isFocusId(m.a) || !isFocusId(m.b)) return m;
+    return {
+      a: m.b, b: m.a, aName: m.bName, bName: m.aName,
+      aAvatar: m.bAvatar, bAvatar: m.aAvatar, aColor: m.bColor, bColor: m.aColor,
+      nA: m.nB, nB: m.nA, n: m.n
+    };
+  };
+  const mutualList = (focusCount
+    ? DATA.mutual.filter(m => isFocusId(m.a) || isFocusId(m.b)).map(focusFirst)
+    : DATA.mutual).slice(0, 8);
+  if (!mutualList.length) {
+    cpBox.innerHTML = `<div class="empty-tip">暂无互关记录</div>`;
+  } else {
+    const maxSide = Math.max(...mutualList.flatMap(m => [m.nA, m.nB]), 1);
+    cpBox.innerHTML = mutualList.map(m => {
+      const aInfo = nodeInfoMap.get(String(m.a)) || { color: "#4f7df3", avatar: "" };
+      const bInfo = nodeInfoMap.get(String(m.b)) || { color: "#ef6c57", avatar: "" };
+      const aColor = m.aColor || aInfo.color, bColor = m.bColor || bInfo.color;
+      const aAvatar = m.aAvatar || aInfo.avatar, bAvatar = m.bAvatar || bInfo.avatar;
+      const wA = m.nA > 0 ? Math.max(8, Math.round((m.nA / maxSide) * 100)) : 0;
+      const wB = m.nB > 0 ? Math.max(8, Math.round((m.nB / maxSide) * 100)) : 0;
+      const avaHtml = (color, avatar, name) => avatar
+        ? `<div class="cp-ava" style="border-color:${escHtml(color)};background:${escHtml(color)}"><img src="${escHtml(avatar)}" onerror="this.style.display='none'"/></div>`
+        : `<div class="cp-ava" style="border-color:${escHtml(color)};background:${escHtml(color)}">${escHtml(firstGrapheme(name))}</div>`;
+      return `
+        <div class="cp-row">
+          <div class="cp-track left">
+            <div class="cp-fill" style="width:${wA}%;background:${escHtml(aColor)};"></div>
+            <div class="cp-bar-accent" style="width:${wA}%;background:${escHtml(aColor)};"></div>
+            <div class="cp-text"><span class="cp-num">${m.nA}</span><span class="cp-name">${escHtml(truncateName(m.aName, 10))}</span></div>
+          </div>
+          ${avaHtml(aColor, aAvatar, m.aName)}<div class="cp-mid">⇄</div>${avaHtml(bColor, bAvatar, m.bName)}
+          <div class="cp-track right">
+            <div class="cp-fill" style="width:${wB}%;background:${escHtml(bColor)};"></div>
+            <div class="cp-bar-accent" style="width:${wB}%;background:${escHtml(bColor)};"></div>
+            <div class="cp-text"><span class="cp-name">${escHtml(truncateName(m.bName, 10))}</span><span class="cp-num">${m.nB}</span></div>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  const bfBox = document.getElementById("board-butterfly");
+  if (focusCount) {
+    const buildPie = (items, total, emptyLabel) => {
+      if (!total) return `<div class="empty-tip">${emptyLabel}</div>`;
+      const sorted = items.filter(item => item.n > 0).sort((a, b) => b.n - a.n || String(a.id).localeCompare(String(b.id)));
+      const top = sorted.slice(0, 6);
+      const restN = sorted.slice(6).reduce((sum, item) => sum + item.n, 0);
+      const slices = [...top, ...(restN ? [{ id: "rest", name: "其他", color: "#94a3b8", n: restN }] : [])];
+      const percents = slices.map(item => Math.round((item.n / total) * 100));
+      percents[percents.length - 1] += 100 - percents.reduce((sum, value) => sum + value, 0);
+      let cursor = 0;
+      const stops = slices.map((item, index) => {
+        const from = cursor;
+        cursor += percents[index];
+        return `${item.color} ${from}% ${cursor}%`;
+      }).join(", ");
+      const legend = slices.map((item, index) => `
+        <div class="pie-legend-row">
+          <i style="background:${item.color}"></i>
+          <span>${escHtml(truncateName(item.name, 7))}</span>
+          <em>${percents[index]}%</em>
+        </div>`).join("");
+      return `<div class="pie" style="background:conic-gradient(${stops});"><div class="pie-hole">${total.toLocaleString()}</div></div>
+        <div class="pie-legend">${legend}</div>`;
+    };
+    const others = rawNodes.filter(n => !n.focus);
+    const outgoing = others.map(n => ({
+      id: n.id, name: n.name, color: colorMap.get(String(n.id)).hex,
+      n: focusNodes.reduce((sum, f) => sum + edgeCount(f.id, n.id), 0)
+    }));
+    const incoming = others.map(n => ({
+      id: n.id, name: n.name, color: colorMap.get(String(n.id)).hex,
+      n: focusNodes.reduce((sum, f) => sum + edgeCount(n.id, f.id), 0)
+    }));
+    const outTitle = focusCount === 1 ? "我发出的 @" : "目标们发出";
+    const inTitle = focusCount === 1 ? "我收到的 @" : "目标们收到";
+    bfBox.innerHTML = `<div class="pie-grid">
+      <div class="pie-block"><div class="pie-title">${outTitle}</div>${buildPie(outgoing, outgoing.reduce((sum, item) => sum + item.n, 0), "暂无发出记录")}</div>
+      <div class="pie-block"><div class="pie-title">${inTitle}</div>${buildPie(incoming, incoming.reduce((sum, item) => sum + item.n, 0), "暂无收到记录")}</div>
+    </div>`;
+  } else {
+    const bfRows = rawNodes.slice(0, 8).map(n => ({ n, out: n.out, in: n.in }));
+    if (!bfRows.length) {
+      bfBox.innerHTML = `<div class="empty-tip">暂无互动数据</div>`;
+    } else {
+      const maxIO = Math.max(...bfRows.flatMap(item => [item.out, item.in]), 1);
+      bfBox.innerHTML = bfRows.map(({ n, out, in: inbound }) => {
+        const col = colorMap.get(String(n.id)).hex;
+        return `
+          <div class="bf-row">
+            <div class="bf-side left"><span class="bf-num">${out}</span><div class="bf-bar out" style="width:${Math.max(4, Math.round((out / maxIO) * 100))}%;"></div></div>
+            <div class="bf-mid"><span class="bf-dot" style="background:${escHtml(col)};"></span><span class="bf-name">${escHtml(truncateName(n.name, 8))}</span></div>
+            <div class="bf-side right"><div class="bf-bar in" style="width:${Math.max(4, Math.round((inbound / maxIO) * 100))}%;"></div><span class="bf-num">${inbound}</span></div>
+          </div>`;
+      }).join("");
+    }
+  }
+
+  const svg = document.getElementById("graph-svg");
+  if (rawNodes.length < 3 || pairs.length === 0) {
+    svg.style.display = "none";
+    document.getElementById("legend-bar").style.display = "none";
+    document.getElementById("fallback-panel").style.display = "block";
+    document.getElementById("fallback-list").innerHTML = rawNodes.map(n => `
+      <div class="fallback-user">
+        <div style="font-weight:700;color:#0f172a;margin-bottom:4px;">${escHtml(n.name)}</div>
+        <div style="font-size:12px;color:#64748b;">总互动 ${n.total}（被@ ${n.in} · 主动@ ${n.out}）</div>
+      </div>`).join("") || `<div class="empty-tip">暂无互动记录</div>`;
+    return;
+  }
+
+  const W = 890, N = rawNodes.length;
+  const geometry = N <= 12 ? { H: 700, R: 280 }
+    : N <= 28 ? { H: 760, R: 310 }
+    : N <= 38 ? { H: 790, R: 325 }
+    : { H: 810, R: 335 };
+  const H = geometry.H, R = geometry.R, cx = W / 2, cy = H / 2;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.style.height = H + "px";
+  const maxDir = Math.max(...pairs.flatMap(p => [p.nA, p.nB]), 1);
+  const minW = 1.5, maxW = N > 28 ? 8.5 : 11.5;
+  const mapWidth = (val) => val <= 0 ? minW : (minW + (maxW - minW) * Math.sqrt(val / maxDir));
+  const nodeLoad = new Map();
+  pairs.forEach(p => {
+    p.wA = mapWidth(p.nA); p.wB = mapWidth(p.nB);
+    nodeLoad.set(p.a, (nodeLoad.get(p.a) || 0) + p.wA + 1.5);
+    nodeLoad.set(p.b, (nodeLoad.get(p.b) || 0) + p.wB + 1.5);
+  });
+
+  const maxTotal = Math.max(...rawNodes.map(n => n.total || 1), 1);
+  const maxLoad = Math.max(...nodeLoad.values(), 1);
+  const [minR, maxR] = N <= 10 ? [26, 40] : N <= 24 ? [18, 28] : N <= 35 ? [14, 22] : [11, 17];
+  const rSafe = R - maxR - 8;
+
+  // 个人关系网：目标成员均匀分布在圆环上，其余成员填进相邻目标之间的圆弧
+  let placement;
+  if (focusCount) {
+    const others = rawNodes.filter(n => !n.focus);
+    const M = focusCount, base = Math.PI, step = (Math.PI * 2) / M;
+    const counts = Array.from({ length: M }, (_, k) => Math.floor(others.length / M) + (k < others.length % M ? 1 : 0));
+    const ordered = [];
+    let cursor = 0;
+    for (let k = 0; k < M; k++) {
+      const gapStart = base + k * step, gapEnd = base + (k + 1) * step;
+      ordered.push({ n: focusNodes[k], angle: gapStart });
+      for (let j = 1; j <= counts[k]; j++) {
+        ordered.push({ n: others[cursor++], angle: gapStart + (gapEnd - gapStart) * (j / (counts[k] + 1)) });
+      }
+    }
+    placement = ordered.map((item, idx) => ({ n: item.n, idx, angle: item.angle }));
+  } else {
+    const step = Math.max(2, Math.floor(N / 5)), usedIdx = new Set(), orderedNodes = [];
+    let cur = 0;
+    for (let i = 0; i < N; i++) {
+      while (usedIdx.has(cur)) cur = (cur + 1) % N;
+      usedIdx.add(cur); orderedNodes[cur] = rawNodes[i]; cur = (cur + step) % N;
+    }
+    const weights = orderedNodes.map(n => 1 + Math.min(0.45, (nodeLoad.get(String(n.id)) || 0) / 110));
+    const totalWeight = weights.reduce((a, b) => a + b, 0);
+    let accAngle = -Math.PI / 2;
+    placement = orderedNodes.map((n, idx) => {
+      const span = (weights[idx] / totalWeight) * Math.PI * 2;
+      const angle = accAngle + span / 2; accAngle += span;
+      return { n, idx, angle };
+    });
+  }
+
+  const nodeMap = new Map();
+  placement.forEach(({ n, idx, angle }) => {
+    const id = String(n.id);
+    const load = nodeLoad.get(id) || 0;
+    const score = 0.65 * Math.sqrt((n.total || 1) / maxTotal) + 0.35 * Math.sqrt(load / maxLoad);
+    let r = minR + (maxR - minR) * Math.min(1, score);
+    if (n.focus) r = Math.max(r, (minR + maxR) / 2 + 2);
+    const rSlot = r + 3 + Math.min(10, load * 0.08);
+    const slotArc = Math.min(Math.PI * 0.96, Math.PI * 0.65 + Math.min(0.30, load / 240) * Math.PI);
+    nodeMap.set(id, { ...n, id, ringIdx: idx, x: cx + R * Math.cos(angle), y: cy + R * Math.sin(angle), r, rSlot, slotArc, angle, color: colorMap.get(id).hex });
+  });
+
+  const incident = new Map();
+  pairs.forEach((p, idx) => {
+    if (!nodeMap.has(p.a) || !nodeMap.has(p.b)) return;
+    if (!incident.has(p.a)) incident.set(p.a, []); if (!incident.has(p.b)) incident.set(p.b, []);
+    incident.get(p.a).push({ pairIdx: idx, other: p.b, w: p.wA, isA: true });
+    incident.get(p.b).push({ pairIdx: idx, other: p.a, w: p.wB, isA: false });
+  });
+
+  const portCoords = new Map();
+  nodeMap.forEach((u, uid) => {
+    const list = incident.get(uid) || [];
+    if (!list.length) return;
+    list.sort((e1, e2) => {
+      const a1 = (nodeMap.get(e1.other).angle - u.angle + Math.PI * 2) % (Math.PI * 2);
+      const a2 = (nodeMap.get(e2.other).angle - u.angle + Math.PI * 2) % (Math.PI * 2);
+      return a1 - a2;
+    });
+    const gap = 1.8, rPort = u.r + 4;
+    const totalW = list.reduce((s, e) => s + e.w, 0);
+    const totalGap = gap * Math.max(0, list.length - 1);
+    const availW = Math.max(4, rPort * u.slotArc - totalGap);
+    const scale = totalW > availW ? (availW / totalW) : 1;
+    const usedArc = (totalW * scale + totalGap) / rPort;
+    let curAng = (u.angle + Math.PI) - usedArc / 2;
+    list.forEach(e => {
+      const endW = e.w * scale, angSpan = endW / rPort, midAng = curAng + angSpan / 2;
+      curAng += angSpan + gap / rPort;
+      portCoords.set(`${e.pairIdx}-${e.isA}`, {
+        x: u.x + Math.cos(midAng) * u.r,
+        y: u.y + Math.sin(midAng) * u.r,
+        dirX: Math.cos(midAng), dirY: Math.sin(midAng),
+        endW, bodyW: e.w, scale
+      });
+    });
+  });
+
+  const defs = el("defs"); svg.appendChild(defs);
+  svg.appendChild(el("circle", { cx, cy, r: R, fill: "none", stroke: "#e2e8f0", "stroke-width": 1.2, "stroke-dasharray": "3 5" }));
+
+  const edgeLayer = el("g"); svg.appendChild(edgeLayer);
+  const maxAvgW = Math.max(...pairs.map(p => (p.wA + p.wB) / 2), 1);
+  const sortedWeights = pairs.map(p => (p.wA + p.wB) / 2).sort((a, b) => a - b);
+  const weightAt = fraction => sortedWeights[Math.min(sortedWeights.length - 1, Math.max(0, Math.floor(fraction * (sortedWeights.length - 1))))] || 0;
+  const weakCut = weightAt(0.5), strongCut = weightAt(0.8);
+  // 边很多时不裁剪，只把最细的那部分再压暗一点，降低视觉噪音
+  const graphEdgeCount = pairs.length;
+  const edgeDenseDim = graphEdgeCount >= 800 ? 0.45 : graphEdgeCount >= 300 ? 0.62 : 0;
+  const edgeOpacity = avgW => {
+    let opacity;
+    if (N >= 25) {
+      if (avgW <= weakCut) opacity = 0.12 + 0.10 * (weakCut ? avgW / weakCut : 1);
+      else if (avgW >= strongCut) opacity = 0.55 + 0.17 * (maxAvgW > strongCut ? (avgW - strongCut) / (maxAvgW - strongCut) : 1);
+      else opacity = 0.32 + 0.16 * (strongCut > weakCut ? (avgW - weakCut) / (strongCut - weakCut) : 1);
+    } else {
+      opacity = 0.28 + 0.36 * Math.sqrt(Math.min(1, avgW / maxAvgW));
+    }
+    if (edgeDenseDim && avgW <= weakCut) opacity *= edgeDenseDim;
+    return opacity.toFixed(2);
+  };
+  pairs.map((p, idx) => ({ ...p, idx, avgW: (p.wA + p.wB) / 2 })).sort((a, b) => b.avgW - a.avgW).forEach((p) => {
+    const pA = portCoords.get(`${p.idx}-true`), pB = portCoords.get(`${p.idx}-false`);
+    const u = nodeMap.get(p.a), v = nodeMap.get(p.b);
+    if (!pA || !pB || !u || !v) return;
+
+    const hopDiff = Math.abs(u.ringIdx - v.ringIdx);
+    const hopDist = Math.min(hopDiff, N - hopDiff);
+    const delta = Math.min(Math.abs(u.angle - v.angle), 2 * Math.PI - Math.abs(u.angle - v.angle));
+
+    // 角平分线方向 + 目标中点半径：紧邻只微弯，隔人时绕内安全圆，避免直冲圆心
+    const rChord = R * Math.cos(delta / 2);
+    let bx = Math.cos(u.angle) + Math.cos(v.angle);
+    let by = Math.sin(u.angle) + Math.sin(v.angle);
+    const bLen = Math.hypot(bx, by);
+    let cpx = cx, cpy = cy;
+    if (bLen > 1e-4) {
+      bx /= bLen;
+      by /= bLen;
+      let rMid;
+      if (hopDist === 1) {
+        rMid = rChord - 12;
+      } else {
+        const naturalMid = rChord * 0.84;
+        const safeMid = rSafe - 12 - Math.min(18, (hopDist - 2) * 3);
+        rMid = Math.min(naturalMid, safeMid);
+      }
+      const rCtrl = Math.max(0, 2 * rMid - rChord);
+      cpx = cx + bx * rCtrl;
+      cpy = cy + by * rCtrl;
+    }
+
+    // 轻量碰撞避让：隔人头像的边若擦到其他头像禁区，就把控制点再向圆心拉一点
+    if (hopDist >= 2) {
+      const maxHalfW = Math.max(pA.bodyW, pB.bodyW) / 2;
+      const otherNodes = Array.from(nodeMap.values()).filter(w => w.id !== u.id && w.id !== v.id);
+      for (let iter = 0; iter < 6; iter++) {
+        let hit = false;
+        for (let k = 1; k <= 7; k++) {
+          const t = k / 8, mt = 1 - t;
+          const px = mt * mt * pA.x + 2 * mt * t * cpx + t * t * pB.x;
+          const py = mt * mt * pA.y + 2 * mt * t * cpy + t * t * pB.y;
+          for (const w of otherNodes) {
+            if (Math.hypot(px - w.x, py - w.y) < w.r + maxHalfW + 10) { hit = true; break; }
+          }
+          if (hit) break;
+        }
+        if (!hit) break;
+        cpx = cpx + (cx - cpx) * 0.22;
+        cpy = cpy + (cy - cpy) * 0.22;
+      }
+    }
+
+    const STEPS = 24, leftPts = [], rightPts = [];
+    for (let i = 0; i <= STEPS; i++) {
+      const t = i / STEPS, mt = 1 - t;
+      const x = mt * mt * pA.x + 2 * mt * t * cpx + t * t * pB.x;
+      const y = mt * mt * pA.y + 2 * mt * t * cpy + t * t * pB.y;
+      const tx = 2 * mt * (cpx - pA.x) + 2 * t * (pB.x - cpx);
+      const ty = 2 * mt * (cpy - pA.y) + 2 * t * (pB.y - cpy);
+      const len = Math.hypot(tx, ty) || 1, nx = -ty / len, ny = tx / len;
+      let w = pA.bodyW * mt + pB.bodyW * t;
+      if (t < 0.14 && pA.scale < 1) { const k = t / 0.14; w = pA.endW * (1 - k) + w * k; }
+      else if (t > 0.86 && pB.scale < 1) { const k = (1 - t) / 0.14; w = pB.endW * (1 - k) + w * k; }
+      const hw = w / 2;
+      leftPts.push(`${(x + nx * hw).toFixed(1)},${(y + ny * hw).toFixed(1)}`);
+      rightPts.push(`${(x - nx * hw).toFixed(1)},${(y - ny * hw).toFixed(1)}`);
+    }
+
+    const ratioA = p.nA / (p.nA + p.nB);
+    // 固定像素切换带：把像素宽度换算成这条边连线长度上的百分比
+    const chord = Math.hypot(pB.x - pA.x, pB.y - pA.y) || 1;
+    const band = Math.min(50, Math.max(0, (EDGE_SWITCH_WIDTH_PX / 2) / chord * 100));
+    const center = Math.max(band, Math.min(100 - band, ratioA * 100));
+    const stopA = center - band;
+    const stopB = center + band;
+    const gradId = `rg-${p.idx}`;
+    const grad = el("linearGradient", { id: gradId, gradientUnits: "userSpaceOnUse", x1: pA.x, y1: pA.y, x2: pB.x, y2: pB.y });
+    grad.appendChild(el("stop", { offset: "0%", "stop-color": u.color }));
+    grad.appendChild(el("stop", { offset: stopA.toFixed(2) + "%", "stop-color": u.color }));
+    grad.appendChild(el("stop", { offset: stopB.toFixed(2) + "%", "stop-color": v.color }));
+    grad.appendChild(el("stop", { offset: "100%", "stop-color": v.color }));
+    defs.appendChild(grad);
+
+    const opacity = edgeOpacity(p.avgW);
+    edgeLayer.appendChild(el("path", {
+      d: `M ${leftPts[0]} L ${leftPts.slice(1).join(" L ")} L ${rightPts.reverse().join(" L ")} Z`,
+      fill: `url(#${gradId})`, "fill-opacity": opacity,
+      stroke: "none", "stroke-width": 0, "stroke-linejoin": "round"
+    }));
+  });
+
+  // 同心圆遮罩：丝带末端扎进头像，用底色圆切出整齐圆弧
+  const maskLayer = el("g"); svg.appendChild(maskLayer);
+  nodeMap.forEach((n) => maskLayer.appendChild(el("circle", { cx: n.x, cy: n.y, r: n.r + 4, fill: "#fafcff" })));
+
+  const nodeLayer = el("g"); svg.appendChild(nodeLayer);
+  const useRadialText = N > 28;
+  nodeMap.forEach((n) => {
+    const g = el("g");
+    if (n.focus) g.appendChild(el("circle", { cx: n.x, cy: n.y, r: n.r + 8, fill: "none", stroke: n.color, "stroke-width": 1.6, "stroke-dasharray": "2 3" }));
+    g.appendChild(el("circle", { cx: n.x, cy: n.y, r: n.r + 2.5, fill: "#ffffff" }));
+    g.appendChild(el("circle", { cx: n.x, cy: n.y, r: n.r, fill: n.color, stroke: n.color, "stroke-width": n.focus ? 4 : 2.6 }));
+    g.appendChild(el("text", { x: n.x, y: n.y + n.r * 0.35, "text-anchor": "middle", fill: "#ffffff", "font-size": Math.max(10, Math.round(n.r * 0.78)), "font-weight": "700" }, firstGrapheme(n.name)));
+
+    if (n.avatar) {
+      const clipId = `clip-${n.id}`, cp = el("clipPath", { id: clipId });
+      cp.appendChild(el("circle", { cx: n.x, cy: n.y, r: n.r - 1 })); defs.appendChild(cp);
+      const img = el("image", { href: n.avatar, x: n.x - n.r, y: n.y - n.r, width: n.r * 2, height: n.r * 2, "clip-path": `url(#${clipId})`, preserveAspectRatio: "xMidYMid slice" });
+      img.addEventListener("error", () => { img.style.display = "none"; });
+      g.appendChild(img);
+      g.appendChild(el("circle", { cx: n.x, cy: n.y, r: n.r, fill: "none", stroke: n.color, "stroke-width": n.focus ? 4 : 2.6 }));
+    }
+
+    const cos = Math.cos(n.angle), sin = Math.sin(n.angle), pad = n.r + 10;
+    const lx = n.x + cos * pad, ly = n.y + sin * pad;
+    if (n.focus) {
+      g.appendChild(el("text", { x: n.x.toFixed(1), y: (n.y - n.r - 14).toFixed(1), "text-anchor": "middle", fill: "#0f172a", "font-size": "14", "font-weight": "700", stroke: "#fafcff", "stroke-width": "3.5", "paint-order": "stroke" }, truncateName(n.name, 12)));
+    } else if (useRadialText) {
+      const deg = (n.angle * 180) / Math.PI, flip = cos < 0;
+      const sideRoom = Math.abs(cos) > 0.35 ? (cos > 0 ? W - (n.x + n.r + 10) - 8 : n.x - (n.r + 10) - 8) : 240;
+      const sideChars = Math.max(4, Math.min(9, Math.floor(sideRoom / 11)));
+      g.appendChild(el("text", { x: lx.toFixed(1), y: ly.toFixed(1), "text-anchor": flip ? "end" : "start", "dominant-baseline": "central", transform: `rotate(${(flip ? deg + 180 : deg).toFixed(1)} ${lx.toFixed(1)} ${ly.toFixed(1)})`, fill: "#334155", "font-size": "11", "font-weight": "600" }, truncateName(n.name, sideChars)));
+    } else {
+      const anchor = cos > 0.25 ? "start" : cos < -0.25 ? "end" : "middle";
+      const dy = sin < -0.75 ? -3 : sin > 0.75 ? 11 : 4;
+      const sideRoom = Math.abs(cos) > 0.35 ? (cos > 0 ? W - (n.x + n.r + 10) - 8 : n.x - (n.r + 10) - 8) : 240;
+      const sideChars = Math.max(4, Math.min(12, Math.floor(sideRoom / 12.5)));
+      g.appendChild(el("text", { x: lx.toFixed(1), y: (ly + dy).toFixed(1), "text-anchor": anchor, fill: n.focus ? "#0f172a" : n.index <= 3 ? "#0f172a" : "#334155", "font-size": n.focus ? "14" : "12.5", "font-weight": n.focus || n.index <= 3 ? "700" : "600" }, truncateName(n.name, Math.min(n.focus ? 12 : 10, sideChars))));
+    }
+    nodeLayer.appendChild(g);
+  });
+})();
+</script>
+</body>
+</html>

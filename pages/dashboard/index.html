@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KH 群友历史档案</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <h1>KH 群友历史档案</h1>
+        <p class="subtitle">astrbot_plugin_kh · 移植自 yhArcadia/kh-plugin</p>
+      </div>
+      <button type="button" class="btn" id="btn-refresh">刷新数据</button>
+    </header>
+
+    <section class="stats-grid" id="stats-grid"></section>
+
+    <nav class="tabs">
+      <button type="button" class="tab active" data-tab="groups">群列表与成员</button>
+      <button type="button" class="tab" data-tab="search">全局搜索</button>
+      <button type="button" class="tab" data-tab="blacklist">黑名单管理</button>
+    </nav>
+
+    <main id="panel-groups" class="panel">
+      <div class="split">
+        <aside class="group-list" id="group-list"></aside>
+        <div class="member-pane">
+          <div class="toolbar">
+            <span id="selected-group-title" class="group-title">请选择左侧群聊</span>
+            <select id="sort-select" class="select">
+              <option value="vest">按马甲数</option>
+              <option value="avatar">按换头数</option>
+              <option value="loyal">按当前头像时长</option>
+              <option value="veteran">按入群最早</option>
+              <option value="newbie">按入群最晚</option>
+              <option value="diver">按最久未发言</option>
+              <option value="active">按最近发言</option>
+              <option value="recordTime">按最近记录</option>
+              <option value="qq">按 QQ 号</option>
+            </select>
+          </div>
+          <div id="member-table-wrap"></div>
+          <div class="pager" id="member-pager"></div>
+        </div>
+      </div>
+    </main>
+
+    <main id="panel-search" class="panel" hidden>
+      <div class="search-bar">
+        <input type="text" id="search-input" class="input" placeholder="输入 QQ 号、昵称或群名片..." />
+        <button type="button" class="btn primary" id="btn-search">搜索</button>
+      </div>
+      <div id="search-results"></div>
+    </main>
+
+    <main id="panel-blacklist" class="panel" hidden>
+      <div class="card">
+        <h3>群黑名单（静默记录，仅 Bot 管理员可触发）</h3>
+        <div class="search-bar">
+          <input type="text" id="bl-input" class="input" placeholder="输入要拉黑的群号..." />
+          <button type="button" class="btn primary" id="btn-bl-add">加入黑名单</button>
+        </div>
+        <div id="bl-list" class="tag-list"></div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="history-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h2 id="history-title">身份历史</h2>
+        <button type="button" class="btn" id="btn-close-history">关闭</button>
+      </div>
+      <div class="modal-body" id="history-body"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="confirm-dialog" hidden>
+    <div class="modal small" role="alertdialog" aria-modal="true">
+      <h2 id="confirm-title">确认操作</h2>
+      <p id="confirm-message"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="btn-confirm-cancel">取消</button>
+        <button type="button" class="btn danger" id="btn-confirm-ok">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

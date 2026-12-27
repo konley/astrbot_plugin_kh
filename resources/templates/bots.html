@@ -1,0 +1,245 @@
+<!--
+ * @Author: 渔火Arcadia  https://github.com/yhArcadia
+ * @Date: 2026-12-13 20:03:39
+ * @LastEditors: 渔火Arcadia
+ * @LastEditTime: 2026-12-23 20:06:55
+ * @FilePath: /kh-plugin/resources/template/bots.html
+ * @Description: 人机名单模板
+ * 
+ * Copyright (c) 2026 by 渔火Arcadia 1761869682@qq.com, All Rights Reserved. 
+-->
+
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>kh-plugin 人机名单</title>
+  <style>{{ khFontCss | safe }}</style>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      width: fit-content;
+      margin: 0;
+      background: #eef3f8;
+      color: #263548;
+      -webkit-font-smoothing: antialiased;
+      transform-origin: 0 0;
+    }
+
+    .container {
+      width: 800px;
+      margin: 0;
+      padding: 22px 24px 24px;
+      background: #eef3f8;
+    }
+
+    .header {
+      padding: 24px 26px 22px;
+      border: 1px solid #dce6f0;
+      border-radius: 16px 16px 0 0;
+      background: #fff;
+      box-shadow: 0 8px 24px rgba(48, 72, 96, .08);
+    }
+
+    .eyebrow {
+      margin: 0 0 6px;
+      color: #7192b3;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 29px;
+      line-height: 1.25;
+      font-weight: 750;
+    }
+
+    .subtitle {
+      margin: 9px 0 0;
+      color: #7d8da1;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .content {
+      padding: 16px 20px 18px;
+      border: 1px solid #dce6f0;
+      border-top: 0;
+      border-radius: 0 0 16px 16px;
+      background: rgba(255, 255, 255, .62);
+      box-shadow: 0 8px 24px rgba(48, 72, 96, .08);
+    }
+
+    .list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 12px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid #dce6f0;
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .index {
+      width: 22px;
+      flex: 0 0 22px;
+      color: #93a7bd;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #e8f0f8;
+      box-shadow: 0 0 0 1px #dbe6f0 inset;
+    }
+
+    .avatar img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .avatar .fallback {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      color: #4d7aa8;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .name {
+      overflow: hidden;
+      color: #263548;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.35;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .qq {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 2px;
+      color: #7d8da1;
+      font-family: var(--kh-font-mono, "SFMono-Regular", Consolas, monospace);
+      font-size: 12px;
+      line-height: 1.3;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .qq-mosaic {
+      display: inline-block;
+      height: 12px;
+      flex: 0 0 auto;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .added {
+      flex: 0 0 auto;
+      color: #93a7bd;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .empty {
+      padding: 34px 16px;
+      color: #8496ab;
+      font-size: 15px;
+      line-height: 1.7;
+      text-align: center;
+    }
+
+    .empty b {
+      color: #356c9f;
+    }
+
+    .note {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border: 1px dashed #cfdcea;
+      border-radius: 10px;
+      background: #f6f9fd;
+      color: #8496ab;
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+
+    .footer {
+      margin: 0 -20px -18px;
+      padding: 12px 20px 13px;
+      border-top: 1px solid #dbe4ee;
+      color: #7b8ba0;
+      font-size: 14px;
+      line-height: 1.35;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body style="{{ bodyScale }}">
+  <div id="container" class="container">
+    <header class="header">
+      <p class="eyebrow">kh-plugin · 人机名单</p>
+      <h1 class="title">人机名单</h1>
+      <p class="subtitle">{% if total %}共 {{ total }} 个账号{% else %}名单还是空的{% endif %} · 只从排名/统计/关系网/词云中排除，头像与昵称仍照常记录</p>
+    </header>
+    <main class="content">
+      {% if bots.length %}
+      <div class="list">
+        {% for bot in bots %}
+        <div class="row">
+          <span class="index">{{ bot.index }}</span>
+          <span class="avatar">{% if bot.avatar %}<img src="{{ bot.avatar }}" alt="" />{% else %}<span class="fallback">{{ bot.initial }}</span>{% endif %}</span>
+          <div class="meta">
+            <div class="name">{{ bot.name }}</div>
+            <div class="qq"><span>QQ</span>{% if bot.masked  and  bot.mosaic %}<svg class="qq-mosaic" viewBox="0 0 {{ bot.mosaic.width }} {{ bot.mosaic.height }}" width="{{ bot.mosaic.width }}" height="{{ bot.mosaic.height }}" aria-label="已打码">{% for cell in bot.mosaic.cells %}<rect x="{{ cell.x }}" y="{{ cell.y }}" width="4" height="4" fill="{{ cell.fill }}"/>{% endfor %}</svg>{% else %}<span>{{ bot.displayId  or  bot.id }}</span>{% endif %}</div>
+          </div>
+          {% if bot.added %}<span class="added">{{ bot.added }} 加入</span>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty">还没有加入任何人机<br />发送 <b>#添加人机 @某人</b> 或直接发 QQ 号即可</div>
+      {% endif %}
+      <div class="note">QQ 官方机器人号段（3889 / 4010 / 2854 开头）已自动排除，无需手动添加。</div>
+    </main>
+    <div class="footer">{{ footer }}</div>
+  </div>
+</body>
+
+</html>
