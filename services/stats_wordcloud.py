@@ -349,7 +349,10 @@ class WordcloudService:
             "cloudJson": json.dumps(
                 [{"word": w["text"], "weight": w["count"]} for w in words],
                 ensure_ascii=False,
-            ),
+            )
+            .replace("</", "<\\/")
+            .replace("\u2028", "\\u2028")
+            .replace("\u2029", "\\u2029"),
             "footer": f"astrbot_plugin_kh v{PLUGIN_VERSION} · 基于 yhArcadia/kh-plugin",
         }
         png = await self.renderer.screenshot(

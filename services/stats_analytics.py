@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import calendar
 import json
 import math
 import time
@@ -90,6 +91,41 @@ def _pct_trend(curr: int, prev: int) -> str:
     return f"{sign}{diff:.0f}%"
 
 
+def _fmt_pct(value: float) -> str:
+    s = f"{float(value):.1f}"
+    if s.endswith(".0"):
+        s = s[:-2]
+    return f"{s}%"
+
+
+def _percentile_rank(value: float, values: list[float]) -> float:
+    nums = sorted(v for v in values if math.isfinite(v))
+    if len(nums) < 2:
+        return 0.5
+    below = 0
+    equal = 0
+    for item in nums:
+        if item < value:
+            below += 1
+        elif item == value:
+            equal += 1
+    return max(0.05, min(0.98, (below + equal / 2.0) / len(nums)))
+
+
+def _safe_script_json(obj: Any) -> str:
+    return (
+        json.dumps(obj, ensure_ascii=False)
+        .replace("</", "<\\/")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+
+
+def _shift_month(year: int, month: int, delta: int) -> tuple[int, int]:
+    total = year * 12 + (month - 1) + delta
+    return total // 12, total % 12 + 1
+
+
 class StatsAnalyticsService:
     def __init__(
         self,
@@ -161,9 +197,17 @@ class StatsAnalyticsService:
         return [{"label": k, "count": v, "percent": round(v / tot * 100, 1)} for k, v in vals]
 
     def _time_charts(
-        self, gid: int, where_sql: str, params: tuple[Any, ...], end_ts: int
+        self,
+        gid: int,
+        where_sql: str,
+        params: tuple[Any, ...],
+        end_ts: int,
+        *,
+        start_ts: int | None = None,
+        cal_where_sql: str | None = None,
+        cal_params: tuple[Any, ...] | None = None,
     ) -> dict[str, Any]:
-        # 24h curve + workday vs weekend + 7x24 matrix
+        # Period-scoped 24h curve + workday vs weekend + 7x24 matrix
         rows = self.db.query(
             f"SELECT local_date, (local_hour % 100) AS hr, COUNT(*) AS n FROM messages WHERE {where_sql} GROUP BY local_date, hr",
             params,
@@ -173,12 +217,14 @@ class StatsAnalyticsService:
         weekend = [0] * 24
         matrix = [[0] * 24 for _ in range(7)]
         daily: dict[int, int] = {}
+        period_day_hour: dict[tuple[int, int], int] = {}
         for r in rows:
             ld = int(r["local_date"])
             hr = int(r["hr"])
             n = int(r["n"])
             hours[hr] += n
             daily[ld] = daily.get(ld, 0) + n
+            period_day_hour[(ld, hr)] = period_day_hour.get((ld, hr), 0) + n
             try:
                 wd = datetime.strptime(str(ld), "%Y%m%d").weekday()
             except ValueError:
@@ -189,47 +235,91 @@ class StatsAnalyticsService:
             else:
                 workday[hr] += n
 
-        # 60d x 24h fingerprint
-        now_dt = datetime.fromtimestamp(min(end_ts - 1, int(time.time())), tz=_SH_TZ).replace(
+        now_ts = min(end_ts - 1, int(time.time()))
+        today_dt = datetime.fromtimestamp(now_ts, tz=_SH_TZ).replace(
             hour=0, minute=0, second=0, microsecond=0
         )
-        fp_start = int((now_dt - timedelta(days=59)).timestamp())
-        fp_rows = self.db.query(
-            f"SELECT local_date, (local_hour % 100) AS hr, COUNT(*) AS n FROM messages WHERE {where_sql} AND occurred_at >= ? GROUP BY local_date, hr",
-            (*params, fp_start),
-        )
-        fp_map: dict[tuple[int, int], int] = {}
-        for r in fp_rows:
-            fp_map[(int(r["local_date"]), int(r["hr"]))] = int(r["n"])
-        fingerprint = []
-        for i in range(59, -1, -1):
-            d_int = int((now_dt - timedelta(days=i)).strftime("%Y%m%d"))
-            fingerprint.append([fp_map.get((d_int, h), 0) for h in range(24)])
+        today_int = int(today_dt.strftime("%Y%m%d"))
+        start_y, start_m = _shift_month(today_dt.year, today_dt.month, -11)
+        cal_origin_ts = int(datetime(start_y, start_m, 1, tzinfo=_SH_TZ).timestamp())
 
-        # 12-month calendar heatmap
+        # Use full 12-month history for 60d fingerprint & annual calendar so short windows
+        # like 7d/30d don't render earlier covered days as zero messages.
+        if (
+            cal_where_sql is not None
+            and cal_params is not None
+            and (start_ts is None or start_ts > cal_origin_ts)
+        ):
+            cal_rows = self.db.query(
+                f"SELECT local_date, (local_hour % 100) AS hr, COUNT(*) AS n FROM messages WHERE {cal_where_sql} GROUP BY local_date, hr",
+                cal_params,
+            )
+            day_hour_map: dict[tuple[int, int], int] = {}
+            cal_daily: dict[int, int] = {}
+            for r in cal_rows:
+                ld = int(r["local_date"])
+                hr = int(r["hr"])
+                n = int(r["n"])
+                day_hour_map[(ld, hr)] = day_hour_map.get((ld, hr), 0) + n
+                cal_daily[ld] = cal_daily.get(ld, 0) + n
+        else:
+            day_hour_map = period_day_hour
+            cal_daily = daily
+
         cov = coverage_rows(self.db, gid, "metrics", int(time.time()))
-        year_start = now_dt - timedelta(days=364)
-        cal_days = []
-        for i in range(365):
-            d = year_start + timedelta(days=i)
+        cov_merged = merge_intervals(
+            [
+                (int(r["from_at"]), int(r["to_at"]))
+                for r in cov
+                if int(r["to_at"]) > int(r["from_at"])
+            ]
+        )
+
+        def _is_covered(day_start_ts: int) -> bool:
+            day_end_ts = day_start_ts + 86400
+            return any(e > day_start_ts and s < day_end_ts for s, e in cov_merged)
+
+        # 60d x 24h pixel fingerprint (matching upstream stats-member/group.html D.days60)
+        days60: list[dict[str, Any]] = []
+        for i in range(59, -1, -1):
+            d = today_dt - timedelta(days=i)
             d_int = int(d.strftime("%Y%m%d"))
-            ds = int(d.timestamp())
-            de = ds + 86400
-            covered = any(int(r["to_at"]) > ds and int(r["from_at"]) < de for r in cov)
-            cnt = daily.get(d_int, 0)
-            cal_days.append(
+            missing = d_int > today_int or not _is_covered(int(d.timestamp()))
+            days60.append(
                 {
-                    "date": d.strftime("%Y-%m-%d"),
-                    "count": cnt if (cnt > 0 or covered) else -1,
+                    "date": d.strftime("%m-%d"),
+                    "missing": missing,
+                    "hours": [day_hour_map.get((d_int, h), 0) for h in range(24)],
                 }
             )
+
+        # 12-month calendar heatmap (matching upstream stats-member/group.html D.calendarMonths)
+        calendar_months: list[dict[str, Any]] = []
+        for offset in range(-11, 1):
+            yr, mo = _shift_month(today_dt.year, today_dt.month, offset)
+            first_day = datetime(yr, mo, 1, tzinfo=_SH_TZ)
+            days_in_month = calendar.monthrange(yr, mo)[1]
+            # JS header is ['S', 'M', 'T', 'W', 'T', 'F', 'S'] -> Sunday=0 .. Saturday=6
+            start_wd = (first_day.weekday() + 1) % 7
+            days_arr: list[int] = []
+            for day_num in range(1, days_in_month + 1):
+                d_int = yr * 10000 + mo * 100 + day_num
+                d_ts = int(datetime(yr, mo, day_num, tzinfo=_SH_TZ).timestamp())
+                if d_int <= today_int and _is_covered(d_ts):
+                    days_arr.append(cal_daily.get(d_int, 0))
+                else:
+                    days_arr.append(-1)
+            calendar_months.append(
+                {"name": f"{mo}月", "startWd": start_wd, "days": days_arr}
+            )
+
         return {
             "hours": hours,
-            "workday": workday,
-            "weekend": weekend,
-            "matrix": matrix,
-            "fingerprint": fingerprint,
-            "calendar": cal_days,
+            "workdayHours": workday,
+            "weekendHours": weekend,
+            "weekdayHours": matrix,
+            "days60": days60,
+            "calendarMonths": calendar_months,
             "daily": daily,
         }
 
@@ -420,7 +510,7 @@ class StatsAnalyticsService:
         )
         ranking = []
         top_cnt = int(rank_rows[0]["cnt"]) if rank_rows else 1
-        for idx, r in enumerate(rank_rows[:12]):
+        for idx, r in enumerate(rank_rows[:10]):
             uid = str(r["user_id"])
             av, _ = await self.avatars.get_member_thumb_with_color(group_id, uid)
             ranking.append(
@@ -434,19 +524,28 @@ class StatsAnalyticsService:
                     "barWidth": round(int(r["cnt"]) / max(1, top_cnt) * 100, 1),
                 }
             )
-        n_users = max(1, len(rank_rows))
-        slices = [
-            ("核心主力", 0, max(1, int(n_users * 0.1)), "#38bdf8"),
-            ("常驻群友", max(1, int(n_users * 0.1)), max(2, int(n_users * 0.4)), "#34d399"),
-            ("偶尔冒泡", max(2, int(n_users * 0.4)), max(3, int(n_users * 0.7)), "#fbbf24"),
-            ("潜水员", max(3, int(n_users * 0.7)), n_users, "#94a3b8"),
+        n_users = len(rank_rows)
+        cuts = [
+            math.ceil(n_users * 0.1),
+            math.ceil(n_users * 0.4),
+            math.ceil(n_users * 0.7),
+            n_users,
+        ]
+        tier_specs = [
+            ("核心主力", "#38bdf8"),
+            ("常驻群友", "#34d399"),
+            ("偶尔冒泡", "#fbbf24"),
+            ("潜水员", "#94a3b8"),
         ]
         power_tiers = []
-        for label, lo, hi, color in slices:
-            part = sum(int(r["cnt"]) for r in rank_rows[lo:hi])
-            power_tiers.append(
-                {"name": label, "percent": round(part / total * 100, 1), "color": color}
-            )
+        cursor = 0
+        for (label, color), cut in zip(tier_specs, cuts):
+            part = sum(int(r["cnt"]) for r in rank_rows[cursor:cut])
+            cursor = cut
+            pct = round(part / total * 100, 1)
+            if pct > 0:
+                power_tiers.append({"name": label, "percent": pct, "color": color})
+        top_share = power_tiers[0]["percent"] if power_tiers else 0.0
 
         # Best CP pairs (bidirectional)
         pair_rows = self.db.query(
@@ -488,7 +587,20 @@ class StatsAnalyticsService:
                 }
             )
 
-        tc = self._time_charts(group_id, where_sql, params, end_ts)
+        today_dt = datetime.fromtimestamp(min(end_ts - 1, int(time.time())), tz=_SH_TZ).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        cal_y, cal_m = _shift_month(today_dt.year, today_dt.month, -11)
+        cal_start_ts = int(datetime(cal_y, cal_m, 1, tzinfo=_SH_TZ).timestamp())
+        tc = self._time_charts(
+            group_id,
+            where_sql,
+            params,
+            end_ts,
+            start_ts=start_ts,
+            cal_where_sql=f"group_id = ? AND occurred_at >= ? AND occurred_at < ? AND {not_bot}",
+            cal_params=(group_id, cal_start_ts, end_ts),
+        )
         peak_day_int, peak_day_cnt = max(tc["daily"].items(), key=lambda x: x[1], default=(0, 0))
         peak_hour_row = self.db.query_one(
             f"SELECT local_hour, COUNT(*) AS cnt FROM messages WHERE {where_sql} GROUP BY local_hour ORDER BY cnt DESC LIMIT 1",
@@ -509,7 +621,7 @@ class StatsAnalyticsService:
         )
         cov_rate = round(sum(e - s for s, e in merged) / max(1, end_ts - start_ts) * 100, 1)
 
-        # Rhythm summary (top 3 per column)
+        # Rhythm summary (top 5 per column, matching template heading)
         rhythm_raw = self.build_rhythm_data(group_id, start_ts, end_ts)
         rhythm = None
         if any(rhythm_raw.values()):
@@ -517,7 +629,7 @@ class StatsAnalyticsService:
             for k in ("night", "early", "health"):
                 rhythm[k] = [
                     {**it, "name": names.get(it["uid"]) or it["uid"], "avatar": (await self.avatars.get_member_thumb_with_color(group_id, it["uid"]))[0]}
-                    for it in rhythm_raw[k][:3]
+                    for it in rhythm_raw[k][:5]
                 ]
 
         # Wordcloud only if consent gate valid
@@ -527,13 +639,16 @@ class StatsAnalyticsService:
             else []
         )
         chart_data = {
+            "total": total,
             "hours": tc["hours"],
-            "workday": tc["workday"],
-            "weekend": tc["weekend"],
-            "matrix": tc["matrix"],
-            "fingerprint": tc["fingerprint"],
-            "calendar": tc["calendar"],
-            "words": words,
+            "workdayHours": tc["workdayHours"],
+            "weekendHours": tc["weekendHours"],
+            "weekdayHours": tc["weekdayHours"],
+            "days60": tc["days60"],
+            "calendarMonths": tc["calendarMonths"],
+            "wordCloud": {
+                "words": [{"text": w["text"], "count": w["count"]} for w in words]
+            },
         }
         data = {
             "groupId": str(group_id),
@@ -548,14 +663,14 @@ class StatsAnalyticsService:
             "avgChars": round(chars / max(1, total), 1),
             "activeDays": active_days,
             "totalDays": max(1, eff_days),
-            "activeRate": round(active_days / max(1, eff_days) * 100, 1),
-            "coverageRate": cov_rate,
+            "activeRate": _fmt_pct(active_days / max(1, eff_days) * 100),
+            "coverageRate": _fmt_pct(cov_rate),
             "trend": trend,
             "types": self._compute_types(agg),
             "lengthDistribution": self._length_distribution(where_sql, params),
             "ranking": ranking,
             "powerTiers": power_tiers,
-            "powerSummary": f"共 {len(rank_rows)} 位活跃成员",
+            "powerSummary": f"共 {n_users} 位活跃成员，前 10% 贡献 {top_share}%",
             "bestPairs": best_pairs,
             "rhythm": rhythm,
             "peakDay": {
@@ -567,7 +682,7 @@ class StatsAnalyticsService:
                 "peakImage": {"date": pi_label, "count": int(peak_img_row.get("cnt") or 0)},
                 "streak": {"days": _longest_streak(sorted(tc["daily"].keys()))},
             },
-            "chartDataJson": json.dumps(chart_data, ensure_ascii=False),
+            "chartDataJson": _safe_script_json(chart_data),
             "footer": f"astrbot_plugin_kh v{PLUGIN_VERSION} · 基于 yhArcadia/kh-plugin",
         }
         png = await self.renderer.screenshot(
@@ -616,37 +731,76 @@ class StatsAnalyticsService:
             eff_days = max(1, (end_ts - start_ts) // 86400 + 1)
 
         not_bot = self.bots.not_bot_sql("user_id", include_ids=[user_id])
-        grp_tot_row = self.db.query_one(
-            f"SELECT COUNT(*) AS cnt FROM messages WHERE group_id=? AND occurred_at>=? AND occurred_at<? AND {not_bot}",
+        member_rows = self.db.query(
+            f"""
+            SELECT user_id,
+                   COUNT(*) AS n,
+                   COALESCE(SUM(text_chars),0) AS chars,
+                   SUM(CASE WHEN image_count>0 OR face_count>0 OR emoji_count>0 THEN 1 ELSE 0 END) AS media_n,
+                   SUM(CASE WHEN local_hour % 100 < 6 THEN 1 ELSE 0 END) AS night_n,
+                   SUM(at_count + reply_count) AS inter_n
+            FROM messages
+            WHERE group_id=? AND occurred_at>=? AND occurred_at<? AND {not_bot}
+            GROUP BY user_id
+            """,
             (group_id, start_ts, end_ts),
         )
-        grp_total = max(1, int((grp_tot_row or {}).get("cnt") or 1))
-        higher = self.db.query_one(
-            f"""
-            SELECT COUNT(*) AS h FROM (
-                SELECT user_id, COUNT(*) AS n FROM messages
-                WHERE group_id=? AND occurred_at>=? AND occurred_at<? AND {not_bot}
-                GROUP BY user_id HAVING n > ?
-            )
-            """,
-            (group_id, start_ts, end_ts, total),
-        )
-        rank = int((higher or {}).get("h") or 0) + 1
+        grp_total = max(1, sum(int(r["n"] or 0) for r in member_rows))
+        rank = sum(1 for r in member_rows if int(r["n"] or 0) > total) + 1
 
-        # 5-dim radar percentile
+        # Group 24h curve for dashed reference line in stats-member.html
+        grp_hr_rows = self.db.query(
+            f"""
+            SELECT (local_hour % 100) AS hr, COUNT(*) AS n
+            FROM messages
+            WHERE group_id=? AND occurred_at>=? AND occurred_at<? AND {not_bot}
+            GROUP BY hr
+            """,
+            (group_id, start_ts, end_ts),
+        )
+        group_hours = [0] * 24
+        for r in grp_hr_rows:
+            group_hours[int(r["hr"])] = int(r["n"])
+
+        # 5-dim radar percentile rank against all active members in the group
         night_r = int(agg.get("night_n") or 0) / total
         morning_r = int(agg.get("morning_n") or 0) / total
         media_r = int(agg.get("media_n") or 0) / total
         avg_chars = chars / total
         inter_r = int(agg.get("interact_n") or 0) / total
-        radar_me = {
-            "talk": min(0.98, max(0.08, 1.0 - (rank - 1) / 30.0)),
-            "depth": min(0.98, max(0.08, avg_chars / 30.0)),
-            "face": min(0.98, max(0.08, media_r / 0.5)),
-            "night": min(0.98, max(0.08, night_r / 0.35)),
-            "interact": min(0.98, max(0.08, inter_r / 0.5)),
+        all_stats = [
+            {
+                "talk": int(r["n"] or 0),
+                "depth": int(r["chars"] or 0) / max(1, int(r["n"] or 0)),
+                "face": int(r["media_n"] or 0) / max(1, int(r["n"] or 0)),
+                "night": int(r["night_n"] or 0) / max(1, int(r["n"] or 0)),
+                "interact": int(r["inter_n"] or 0) / max(1, int(r["n"] or 0)),
+            }
+            for r in member_rows
+            if int(r["n"] or 0) > 0
+        ]
+        n_members = max(1, len(all_stats))
+        grp_avg = {
+            "talk": grp_total / n_members,
+            "depth": sum(int(r["chars"] or 0) for r in member_rows) / grp_total,
+            "face": sum(int(r["media_n"] or 0) for r in member_rows) / grp_total,
+            "night": sum(int(r["night_n"] or 0) for r in member_rows) / grp_total,
+            "interact": sum(int(r["inter_n"] or 0) for r in member_rows) / grp_total,
         }
-        radar_grp = {"talk": 0.45, "depth": 0.45, "face": 0.35, "night": 0.25, "interact": 0.35}
+        me_vals = {
+            "talk": float(total),
+            "depth": avg_chars,
+            "face": media_r,
+            "night": night_r,
+            "interact": inter_r,
+        }
+        radar_me: dict[str, float] = {}
+        radar_grp: dict[str, float] = {}
+        for k in ("talk", "depth", "face", "night", "interact"):
+            dist = [s[k] for s in all_stats]
+            radar_me[k] = round(max(0.08, min(0.98, _percentile_rank(me_vals[k], dist))), 4)
+            radar_grp[k] = round(max(0.08, min(0.98, _percentile_rank(grp_avg[k], dist))), 4)
+
         tags: list[dict[str, str]] = []
         if night_r >= 0.25:
             tags.append({"name": "深夜活跃", "class": "tag-purple"})
@@ -654,12 +808,14 @@ class StatsAnalyticsService:
             tags.append({"name": "表情包大户", "class": "tag-amber"})
         if radar_me["talk"] >= 0.8:
             tags.append({"name": "话痨潜力股", "class": "tag-blue"})
-        if avg_chars >= 20:
+        if radar_me["depth"] >= 0.8 and avg_chars >= 20:
             tags.append({"name": "长文大师", "class": "tag-green"})
-        if inter_r >= 0.35:
-            tags.append({"name": "互动达人", "class": "tag-rose"})
+        if radar_me["interact"] >= 0.8:
+            tags.append({"name": "互动达人", "class": "tag-purple"})
         if morning_r >= 0.35:
-            tags.append({"name": "早起的鸟", "class": "tag-green"})
+            tags.append({"name": "早起的鸟", "class": "tag-amber"})
+        if radar_me["talk"] <= 0.2:
+            tags.append({"name": "偶尔冒泡", "class": "tag-blue"})
         if not tags:
             tags.append({"name": "群友", "class": "tag-blue"})
 
@@ -673,7 +829,7 @@ class StatsAnalyticsService:
             WHERE group_id=? AND user_id=? AND occurred_at>=? AND occurred_at<?
               AND target_id>0 AND kind IN ('at','reply') AND target_id!=user_id
               AND {self.bots.not_bot_sql('target_id')}
-            GROUP BY target_id ORDER BY cnt DESC LIMIT 6
+            GROUP BY target_id ORDER BY cnt DESC
             """,
             (group_id, user_id, start_ts, end_ts),
         )
@@ -683,17 +839,19 @@ class StatsAnalyticsService:
             WHERE group_id=? AND target_id=? AND occurred_at>=? AND occurred_at<?
               AND kind IN ('at','reply') AND user_id!=target_id
               AND {self.bots.not_bot_sql('user_id')}
-            GROUP BY user_id ORDER BY cnt DESC LIMIT 6
+            GROUP BY user_id ORDER BY cnt DESC
             """,
             (group_id, user_id, start_ts, end_ts),
         )
         in_set = {str(r["peer"]) for r in in_rows}
         out_set = {str(r["target_id"]) for r in out_rows}
-        max_out = max((int(r["cnt"]) for r in out_rows), default=1)
-        max_in = max((int(r["cnt"]) for r in in_rows), default=1)
+        top_out = out_rows[:5]
+        top_in = in_rows[:5]
+        max_out = max((int(r["cnt"]) for r in top_out), default=1)
+        max_in = max((int(r["cnt"]) for r in top_in), default=1)
 
         my_inter = []
-        for r in out_rows:
+        for r in top_out:
             pid = str(r["target_id"])
             pav, _ = await self.avatars.get_member_thumb_with_color(group_id, pid)
             my_inter.append(
@@ -706,7 +864,7 @@ class StatsAnalyticsService:
                 }
             )
         to_me = []
-        for r in in_rows:
+        for r in top_in:
             pid = str(r["peer"])
             pav, _ = await self.avatars.get_member_thumb_with_color(group_id, pid)
             to_me.append(
@@ -727,7 +885,20 @@ class StatsAnalyticsService:
             )
             trend = _pct_trend(total, int((pr or {}).get("cnt") or 0))
 
-        tc = self._time_charts(group_id, where_sql, params, end_ts)
+        today_dt = datetime.fromtimestamp(min(end_ts - 1, int(time.time())), tz=_SH_TZ).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        cal_y, cal_m = _shift_month(today_dt.year, today_dt.month, -11)
+        cal_start_ts = int(datetime(cal_y, cal_m, 1, tzinfo=_SH_TZ).timestamp())
+        tc = self._time_charts(
+            group_id,
+            where_sql,
+            params,
+            end_ts,
+            start_ts=start_ts,
+            cal_where_sql="group_id = ? AND user_id = ? AND occurred_at >= ? AND occurred_at < ?",
+            cal_params=(group_id, user_id, cal_start_ts, end_ts),
+        )
         peak_day_cnt = max(tc["daily"].values(), default=0)
         ph_row = self.db.query_one(
             f"SELECT local_hour, COUNT(*) AS cnt FROM messages WHERE {where_sql} GROUP BY local_hour ORDER BY cnt DESC LIMIT 1",
@@ -760,14 +931,19 @@ class StatsAnalyticsService:
                     rhythm_me[k] = {"rank": "-", "total": len(rhythm_raw[k]), "score": 0, "scoreText": "-", "detail": ""}
 
         chart_data = {
+            "total": total,
             "hours": tc["hours"],
-            "workday": tc["workday"],
-            "weekend": tc["weekend"],
-            "matrix": tc["matrix"],
-            "fingerprint": tc["fingerprint"],
-            "calendar": tc["calendar"],
-            "radar": {"me": radar_me, "group": radar_grp},
-            "words": words,
+            "groupHours": group_hours,
+            "radar": radar_me,
+            "radarAvg": radar_grp,
+            "workdayHours": tc["workdayHours"],
+            "weekendHours": tc["weekendHours"],
+            "weekdayHours": tc["weekdayHours"],
+            "days60": tc["days60"],
+            "calendarMonths": tc["calendarMonths"],
+            "wordCloud": {
+                "words": [{"text": w["text"], "count": w["count"]} for w in words]
+            },
         }
         data = {
             "groupId": str(group_id),
@@ -785,9 +961,9 @@ class StatsAnalyticsService:
             "dailyAvg": round(total / max(1, eff_days), 1),
             "activeDays": active_days,
             "totalDays": max(1, eff_days),
-            "activeRate": round(active_days / max(1, eff_days) * 100, 1),
+            "activeRate": _fmt_pct(active_days / max(1, eff_days) * 100),
             "rank": rank,
-            "shareText": f"{total / grp_total * 100:.1f}%",
+            "shareText": _fmt_pct(total / grp_total * 100),
             "trend": trend,
             "tags": tags[:3],
             "types": self._compute_types(agg),
@@ -801,7 +977,7 @@ class StatsAnalyticsService:
                 "peakImage": {"date": f"{pi_s[4:6]}-{pi_s[6:8]}" if len(pi_s) == 8 else "-", "count": int(pi_row.get("cnt") or 0)},
                 "streak": {"days": _longest_streak(sorted(tc["daily"].keys()))},
             },
-            "chartDataJson": json.dumps(chart_data, ensure_ascii=False),
+            "chartDataJson": _safe_script_json(chart_data),
             "footer": f"astrbot_plugin_kh v{PLUGIN_VERSION} · 基于 yhArcadia/kh-plugin",
         }
         png = await self.renderer.screenshot(
@@ -837,16 +1013,15 @@ class StatsAnalyticsService:
             return None, "该时间段内暂无足够的 @/回复 互动数据生成关系图。"
 
         pair_total: dict[tuple[str, str], int] = {}
-        pair_kind: dict[str, int] = {"at": 0, "reply": 0}
+        pair_kind_edge: dict[tuple[str, str, str], int] = {}
         node_in: dict[str, int] = {}
         node_out: dict[str, int] = {}
         for r in rows:
             a, b, k, n = str(r["user_id"]), str(r["target_id"]), str(r["kind"]), int(r["n"])
             pair_total[(a, b)] = pair_total.get((a, b), 0) + n
+            pair_kind_edge[(a, b, k)] = pair_kind_edge.get((a, b, k), 0) + n
             node_out[a] = node_out.get(a, 0) + n
             node_in[b] = node_in.get(b, 0) + n
-            if not focus_set or (a in focus_set) != (b in focus_set):
-                pair_kind[k] = pair_kind.get(k, 0) + n
 
         all_ids = set(node_in.keys()) | set(node_out.keys())
         if focus_set:
@@ -896,6 +1071,11 @@ class StatsAnalyticsService:
             if a in sel_set and b in sel_set:
                 lines.append({"from": a, "to": b, "n": n})
                 total_edges += n
+        # Count @ / reply strictly over the same subgraph edges summed in total_edges
+        pair_kind: dict[str, int] = {"at": 0, "reply": 0}
+        for (a, b, k), n in pair_kind_edge.items():
+            if a in sel_set and b in sel_set:
+                pair_kind[k] = pair_kind.get(k, 0) + n
 
         # Mutual pairs
         mutual = []

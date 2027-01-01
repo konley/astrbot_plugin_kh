@@ -1,7 +1,7 @@
 name: astrbot_plugin_kh
 display_name: KH 群友历史档案
 desc: 群成员历史昵称、群名片、头衔、权限与头像存档插件（移植自 yhArcadia/kh-plugin），支持互通组、排行榜、退群通报、发言统计、关系网、作息榜、词云（需显式授权）、猜群友、拍一拍查人与 WebUI 管理页。
-version: 1.2.4
+version: 1.2.5
 author: konley
 repo: https://github.com/konley/astrbot_plugin_kh
 astrbot_version: ">=4.16,<5"

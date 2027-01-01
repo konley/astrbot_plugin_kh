@@ -187,7 +187,7 @@
         </div>
       </div>
 
-      {% if historyAvatarPositions  and  historyAvatarPositions.length %}
+      {% if historyAvatarPositions %}
       <div class="history-track">
         {% for item in historyAvatarPositions %}{% set i = loop.index0 %}
         <img class="history-avatar" style="--left-px: {{ item.leftPx }}px; --avatar-border-color: {{ item.avatarPalette.avatarBorderColor }};" src="{{ item.avatar }}" />

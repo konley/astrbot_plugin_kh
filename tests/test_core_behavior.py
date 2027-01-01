@@ -601,14 +601,14 @@ def test_all_12_jinja_templates_render(tmp_path: Path) -> None:
         "gaps.html": {
             "groupId": "1", "groupName": "G", "days": 3, "rangeText": "近3天",
             "coverageText": "90%", "gapCount": 1, "gapTotalText": "1小时", "maxGapText": "1小时",
-            "bars": [{"kind": "covered", "left": 0, "width": 80}], "dayRows": [{"label": "12-26", "coverage": 90, "gaps": 1}],
+            "bars": [{"kind": "cover", "left": 0, "width": 80}], "dayRows": [{"label": "12-26", "coverage": 90, "gaps": 1}],
             "gaps": [{"when": "a~b", "duration": "1小时", "messages": 0}], "moreGapText": "", "autoNote": "n", "bodyScale": "", "footer": "f",
         },
         "help.html": {
             "pluginName": "kh", "title": "t", "subtitle": "s", "sections": [{"title": "S", "items": ["<code>/kh</code>"]}], "bodyScale": "", "footer": "f",
         },
         "profile-avatar.html": {
-            "displayName": "A", "displayTitle": "T", "targetUid": "1", "avatarUrl": "", "durationStr": "1天",
+            "displayName": "A", "displayTitle": "头像时长查询", "targetUid": "1", "avatarUrl": "", "durationStr": "1天",
             "startTimeStr": "2026-01-01", "avatarBorderColor": "#ddd", "durationCardBg": "#eee", "durationCardBorder": "#ccc",
             "historyAvatarPositions": [{"avatar": "", "leftPx": 0, "hiddenCount": 0, "avatarPalette": {"avatarBorderColor": "#ddd"}}],
             "historyTrackHeight": 82, "bodyScale": "", "footer": "f",
@@ -619,14 +619,14 @@ def test_all_12_jinja_templates_render(tmp_path: Path) -> None:
             "hasSilenceMarker": True, "bodyScale": "", "footer": "f",
         },
         "rhythm.html": {
-            "title": "作息", "subtitle": "s", "single": False,
+            "title": "作息", "subtitle": "s", "single": True,
             "columns": [{"key": "night", "title": "熬夜榜", "hint": "h", "items": [{"rank": 1, "name": "A", "avatar": "", "score": 50, "scoreText": "50%", "detail": "d"}]}],
             "bodyScale": "", "footer": "f",
         },
         "stats-group.html": {
             "groupId": "1", "groupName": "G", "rangeText": "近30天", "startDate": "2026-11-27", "endDate": "2026-12-27",
-            "total": 10, "totalText": "10", "chars": 100, "charsText": "100", "avgChars": 10, "activeDays": 5, "totalDays": 30, "activeRate": 16.7,
-            "coverageRate": 80, "trend": "+10%", "types": [{"name": "文字", "percent": 100, "color": "#38bdf8"}],
+            "total": 10, "totalText": "10", "chars": 100, "charsText": "100", "avgChars": 10, "activeDays": 5, "totalDays": 30, "activeRate": "16.7%",
+            "coverageRate": "80%", "trend": "+10%", "types": [{"name": "文字", "percent": 100, "color": "#38bdf8"}],
             "lengthDistribution": [{"label": "1-4字", "percent": 50}],
             "ranking": [{"rank": 1, "name": "A", "avatar": "", "count": 10, "countText": "10", "charsText": "100", "barWidth": 100}],
             "powerTiers": [{"name": "核心", "percent": 100, "color": "#38bdf8"}], "powerSummary": "1人",
@@ -634,13 +634,13 @@ def test_all_12_jinja_templates_render(tmp_path: Path) -> None:
             "rhythm": {"night": [{"rank": 1, "name": "A", "avatar": "", "score": 50, "scoreText": "50%"}], "early": [], "health": []},
             "peakDay": {"date": "12-26", "count": 5},
             "highlights": {"peakHour": {"time": "12-26 22时", "count": 3}, "peakImage": {"date": "12-26", "count": 1}, "streak": {"days": 2}},
-            "chartDataJson": json.dumps({"hours": [0]*24, "workday": [0]*24, "weekend": [0]*24, "matrix": [[0]*24]*7, "fingerprint": [[0]*24]*60, "calendar": [], "words": []}),
+            "chartDataJson": json.dumps({"total": 10, "hours": [1]*24, "workdayHours": [1]*24, "weekendHours": [1]*24, "weekdayHours": [[1]*24]*7, "days60": [{"date": "12-26", "missing": False, "hours": [1]*24}]*60, "calendarMonths": [{"name": "12月", "startWd": 2, "days": [1]*31}], "wordCloud": {"words": [{"text": "hello", "count": 5}]}}),
             "footer": "f",
         },
         "stats-member.html": {
             "groupId": "1", "groupName": "G", "nickname": "A", "avatar": "", "rangeText": "近30天", "startDate": "2026-11-27", "endDate": "2026-12-27",
             "total": 10, "totalText": "10", "chars": 100, "charsText": "100", "avgChars": 10, "dailyAvg": 0.3,
-            "activeDays": 5, "totalDays": 30, "activeRate": 16.7, "rank": 1, "shareText": "100%", "trend": "+10%",
+            "activeDays": 5, "totalDays": 30, "activeRate": "16.7%", "rank": 1, "shareText": "100%", "trend": "+10%",
             "tags": [{"name": "群友", "class": "tag-blue"}], "types": [{"name": "文字", "percent": 100, "color": "#38bdf8"}],
             "lengthDistribution": [{"label": "1-4字", "percent": 100}],
             "myInteractions": [{"name": "B", "avatar": "", "count": 1, "barWidth": 100, "mutual": True}],
@@ -648,7 +648,7 @@ def test_all_12_jinja_templates_render(tmp_path: Path) -> None:
             "rhythm": {"night": {"rank": 1, "total": 1, "score": 50, "scoreText": "50%", "detail": "d"}, "early": {"rank": 1, "total": 1, "score": 0, "scoreText": "0%", "detail": "d"}, "health": {"rank": 1, "total": 1, "score": 70, "scoreText": "70分", "detail": "d"}},
             "peakDay": {"count": 5},
             "highlights": {"peakHour": {"time": "12-26 22时", "count": 3}, "peakImage": {"date": "12-26", "count": 1}, "streak": {"days": 2}},
-            "chartDataJson": json.dumps({"hours": [0]*24, "workday": [0]*24, "weekend": [0]*24, "matrix": [[0]*24]*7, "fingerprint": [[0]*24]*60, "calendar": [], "radar": {"me": {"talk": 0.5, "depth": 0.5, "face": 0.5, "night": 0.5, "interact": 0.5}, "group": {"talk": 0.4, "depth": 0.4, "face": 0.4, "night": 0.4, "interact": 0.4}}, "words": []}),
+            "chartDataJson": json.dumps({"total": 10, "hours": [1]*24, "groupHours": [2]*24, "workdayHours": [1]*24, "weekendHours": [1]*24, "weekdayHours": [[1]*24]*7, "days60": [{"date": "12-26", "missing": False, "hours": [1]*24}]*60, "calendarMonths": [{"name": "12月", "startWd": 2, "days": [1]*31}], "radar": {"talk": 0.5, "depth": 0.5, "face": 0.5, "night": 0.5, "interact": 0.5}, "radarAvg": {"talk": 0.4, "depth": 0.4, "face": 0.4, "night": 0.4, "interact": 0.4}, "wordCloud": {"words": [{"text": "hello", "count": 5}]}}),
             "footer": "f",
         },
         "stats-relation.html": {
@@ -670,7 +670,145 @@ def test_all_12_jinja_templates_render(tmp_path: Path) -> None:
             "cloudJson": json.dumps([{"text": "hello", "count": 5, "weight": 1.0}]), "footer": "f",
         },
     }
+    rendered: dict[str, str] = {}
     for name, ctx in samples.items():
         html = rend.render_html(name, ctx)
         assert len(html) > 200, f"template {name} rendered too short"
         assert "KHUnified" in html
+        rendered[name] = html
+    # Regression checks for Jinja2 .length bugs and CSS class mismatches
+    assert "还没有加入任何人机" not in rendered["bots.html"]
+    assert 'class="row"' in rendered["bots.html"]
+    assert "这段时间没有空洞" not in rendered["gaps.html"]
+    assert 'class="gap-item"' in rendered["gaps.html"]
+    assert 'class="bar cover"' in rendered["gaps.html"]
+    assert 'class="history-track"' in rendered["profile-avatar.html"]
+    assert '<h1 class="title">熬夜榜</h1>' in rendered["rhythm.html"]
+    assert '<ul class="notes">' in rendered["version.html"]
+    assert ".bar.qq_asc" in rendered["rank.html"]
+    assert ".bar.qq_desc" in rendered["rank.html"]
+
+
+def test_stats_analytics_chart_data_schema_and_limits(tmp_path: Path) -> None:
+    import asyncio
+    import time
+
+    cfg = _make_cfg(tmp_path)
+    db = db_mod.KhDatabase(cfg.db_path)
+    try:
+        analytics_mod = importlib.import_module(f"{pkg}.services.stats_analytics")
+        avatars = av_mod.AvatarStore(cfg, db)
+        bots = bots_mod.BotRegistry(cfg)
+        fg = ft_mod.FulltextGate(cfg)
+        rend = rend_mod.KhRenderer(cfg)
+        wc = wc_mod.WordcloudService(cfg, db, avatars, bots, fg, rend)
+        svc = analytics_mod.StatsAnalyticsService(cfg, db, avatars, bots, fg, wc, rend)
+
+        now = int(time.time())
+        gid = 100
+        # Seed 12 members so Top10 and Top5 limits are exercised, plus a mutual pair
+        for idx in range(1, 13):
+            uid = 1000 + idx
+            n_msgs = 25 if idx == 1 else (5 if idx <= 3 else 1)
+            for m in range(n_msgs):
+                ts = now - (m * 3600) - (idx * 10)
+                dt_i = int(time.strftime("%Y%m%d", time.localtime(ts)))
+                hr_i = int(time.strftime("%Y%m%d%H", time.localtime(ts)))
+                db.execute(
+                    """
+                    INSERT INTO messages(group_id, user_id, dedupe_key, occurred_at, local_date, local_hour, local_month,
+                        primary_type, text_chars, image_count, face_count, emoji_count, at_count, reply_count, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'text', 10, 0, 0, 0, 1, 0, ?)
+                    """,
+                    (gid, uid, f"k-{uid}-{m}", ts, dt_i, hr_i, dt_i // 100, now),
+                )
+        # User 1001 mentions 1002..1008; user 1002 only mentions 1001 once (still mutual!)
+        d_now = int(time.strftime("%Y%m%d", time.localtime(now)))
+        row_id = 1
+        for target_idx in range(2, 9):
+            db.execute(
+                "INSERT INTO message_mentions(message_row_id, group_id, user_id, kind, target_id, occurred_at, local_date, n) VALUES (?, ?, 1001, 'at', ?, ?, ?, ?)",
+                (row_id, gid, 1000 + target_idx, now - 60, d_now, 10 - target_idx),
+            )
+            row_id += 1
+        db.execute(
+            "INSERT INTO message_mentions(message_row_id, group_id, user_id, kind, target_id, occurred_at, local_date, n) VALUES (?, ?, 1002, 'reply', 1001, ?, ?, 1)",
+            (row_id, gid, now - 30, d_now),
+        )
+        row_id += 1
+        # Add 6 filler senders to 1001 so 1002 sits outside Top 5 of in_rows
+        for sender_idx in range(3, 9):
+            db.execute(
+                "INSERT INTO message_mentions(message_row_id, group_id, user_id, kind, target_id, occurred_at, local_date, n) VALUES (?, ?, ?, 'at', 1001, ?, ?, 5)",
+                (row_id, gid, 1000 + sender_idx, now - 40, d_now),
+            )
+            row_id += 1
+        db.execute(
+            "INSERT INTO stats_coverage(group_id, kind, from_at, to_at, source, updated_at) VALUES (?, 'metrics', ?, ?, 'live', ?)",
+            (gid, now - 10 * 86400, now, now),
+        )
+
+        captured: list[tuple[str, dict]] = []
+
+        async def _fake_screenshot(tmpl_name, data, **kwargs):
+            captured.append((tmpl_name, data))
+            return b"PNG"
+
+        rend.screenshot = _fake_screenshot  # type: ignore[method-assign]
+
+        asyncio.run(svc.render_member_stats(gid, "TestGroup", 1001, days=30))
+        asyncio.run(svc.render_group_stats(gid, "TestGroup", days=30))
+
+        m_name, m_data = captured[0]
+        g_name, g_data = captured[1]
+        assert m_name == "stats-member.html"
+        assert g_name == "stats-group.html"
+
+        assert m_data["activeRate"].endswith("%")
+        assert m_data["shareText"].endswith("%")
+        assert len(m_data["myInteractions"]) == 5
+        assert len(m_data["interactionsToMe"]) == 5
+        # 1002 only replied once (outside Top 5 incoming) but must still be flagged mutual
+        peer_1002 = next(it for it in m_data["myInteractions"] if it["name"] == "1002")
+        assert peer_1002["mutual"] is True
+        assert all(t["class"] != "tag-rose" for t in m_data["tags"])
+
+        m_chart = json.loads(m_data["chartDataJson"])
+        assert m_chart["total"] == 25
+        assert len(m_chart["hours"]) == 24
+        assert len(m_chart["groupHours"]) == 24
+        assert len(m_chart["workdayHours"]) == 24
+        assert len(m_chart["weekendHours"]) == 24
+        assert len(m_chart["weekdayHours"]) == 7 and all(len(r) == 24 for r in m_chart["weekdayHours"])
+        assert len(m_chart["days60"]) == 60
+        assert set(m_chart["days60"][0].keys()) == {"date", "missing", "hours"}
+        assert len(m_chart["days60"][0]["hours"]) == 24
+        assert len(m_chart["calendarMonths"]) == 12
+        assert set(m_chart["calendarMonths"][0].keys()) == {"name", "startWd", "days"}
+        assert set(m_chart["radar"].keys()) == {"talk", "depth", "face", "night", "interact"}
+        assert set(m_chart["radarAvg"].keys()) == {"talk", "depth", "face", "night", "interact"}
+        assert "words" in m_chart["wordCloud"]
+
+        assert g_data["activeRate"].endswith("%")
+        assert g_data["coverageRate"].endswith("%")
+        assert len(g_data["ranking"]) == 10
+        g_chart = json.loads(g_data["chartDataJson"])
+        assert g_chart["total"] == g_data["total"]
+        assert len(g_chart["days60"]) == 60
+        assert len(g_chart["calendarMonths"]) == 12
+        assert "words" in g_chart["wordCloud"]
+
+        # Relation graph KPI consistency: kinds.at + kinds.reply == total (subgraph edges)
+        asyncio.run(svc.render_relation_graph(gid, "TestGroup", days=30, limit=5))
+        r_name, r_data = captured[2]
+        assert r_name == "stats-relation.html"
+        assert r_data["kinds"]["at"] + r_data["kinds"]["reply"] == r_data["total"]
+
+        # Gap report rangeText should show actual time window (not duplicated "最近 3 天")
+        gap_svc = cov_mod.GapReportService(cfg, db, rend)
+        gap_data = gap_svc.build_gap_report(gid, "TestGroup", days=3)
+        assert "→" in gap_data["rangeText"]
+        assert "最近" not in gap_data["rangeText"]
+        assert all(b["kind"] in ("cover", "gap") for b in gap_data["bars"])
+    finally:
+        db.close()

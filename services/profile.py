@@ -63,6 +63,7 @@ class ProfileService:
         bot: Any,
         group_id: str | int,
         target_uid: str | int,
+        display_title: str = "头像时长查询",
     ) -> tuple[bytes | None, str | None]:
         gid = str(group_id)
         uid = str(target_uid)
@@ -136,7 +137,7 @@ class ProfileService:
 
         data = {
             "displayName": display_name,
-            "displayTitle": str((live or {}).get("title") or latest.get("title") or ""),
+            "displayTitle": display_title or "头像时长查询",
             "targetUid": uid,
             "avatarUrl": avatar_url,
             "durationStr": format_duration_cn(dur_sec),

@@ -335,6 +335,23 @@ class KhRenderer:
                     timeout=timeout_ms,
                 )
                 await page.evaluate("() => document.fonts ? document.fonts.ready : true")
+                try:
+                    await page.wait_for_function(
+                        """() => {
+                            const c = document.getElementById('word-cloud');
+                            if (!c) return true;
+                            const card = document.getElementById('word-cloud-card');
+                            if (card) {
+                                const words = window.__REPORT_DATA__?.wordCloud?.words;
+                                if (!Array.isArray(words) || !words.length) return true;
+                                return Boolean(c.dataset.statsMs);
+                            }
+                            return c.width > 300;
+                        }""",
+                        timeout=min(4000, timeout_ms),
+                    )
+                except Exception:
+                    pass
                 if wait_ms > 0:
                     await page.wait_for_timeout(wait_ms)
                 container = await page.query_selector(".container, .card, .page, body")

@@ -349,7 +349,7 @@
 
       <div class="panel">
         <div class="panel-title"><span>空洞明细</span><span class="hint">{% if gapCount %}按持续时间从长到短{% endif %}</span></div>
-        {% if gaps.length %}
+        {% if gaps %}
         <ul class="gap-list">
           {% for gap in gaps %}
           <li class="gap-item">

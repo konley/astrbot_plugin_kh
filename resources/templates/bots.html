@@ -219,7 +219,7 @@
       <p class="subtitle">{% if total %}共 {{ total }} 个账号{% else %}名单还是空的{% endif %} · 只从排名/统计/关系网/词云中排除，头像与昵称仍照常记录</p>
     </header>
     <main class="content">
-      {% if bots.length %}
+      {% if bots %}
       <div class="list">
         {% for bot in bots %}
         <div class="row">

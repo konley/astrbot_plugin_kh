@@ -92,7 +92,7 @@ def _parse_days_arg(text: str, default_days: int | None = 30) -> int | None:
     "astrbot_plugin_kh",
     "konley",
     "群成员历史昵称/群名片/头衔/头像存档（移植自 yhArcadia/kh-plugin）",
-    version="1.2.4",
+    version="1.2.5",
     repo="https://github.com/konley/astrbot_plugin_kh",
 )
 class KhPlugin(Star, WebApiMixin):
@@ -747,7 +747,10 @@ class KhPlugin(Star, WebApiMixin):
         if re.match(r"^(?:查看头像|头像(?:时间|时长)|(?:我|他|她)的头像)(?:\s|$)", body):
             target = ats[0] if ats else uid
             png, err = await self.profile.render_avatar_duration(
-                bot=bot, group_id=gid, target_uid=target
+                bot=bot,
+                group_id=gid,
+                target_uid=target,
+                display_title="头像时长查询" if "时" in body else "查看头像",
             )
             if png:
                 await self._reply_image(bot, gid, png, quote_msg_id=mid, requester_id=uid)

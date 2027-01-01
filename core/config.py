@@ -10,7 +10,7 @@ from typing import Any
 from astrbot.api import logger
 
 PLUGIN_NAME = "astrbot_plugin_kh"
-PLUGIN_VERSION = "1.2.4"
+PLUGIN_VERSION = "1.2.5"
 GHOST_HEADTIME_MS = 631152000000
 TZ_OFFSET_SEC = 8 * 3600  # Asia/Shanghai (UTC+8)
 

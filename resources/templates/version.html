@@ -129,7 +129,7 @@
             <span class="release-version">{{ (release.version if release.version == '版本信息' else 'v' ~ release.version) }}</span>
             {% if release.date %}<span class="date">{{ release.date }}</span>{% endif %}
           </div>
-          {% if release.highlights.length %}
+          {% if release.highlights %}
           <ul class="notes">
             {% for note in release.highlights %}
             <li>{{ note | safe }}</li>

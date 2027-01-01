@@ -288,7 +288,7 @@
     <div id="container" class="container {% if single %}single-wrap{% endif %}">
       <header class="header">
         <p class="eyebrow">kh-plugin · 群作息榜</p>
-        <h1 class="title">{% if single  and  columns.length %}{{ columns[0].title }}{% else %}{{ title }}{% endif %}</h1>
+        <h1 class="title">{% if single and columns %}{{ columns[0].title }}{% else %}{{ title }}{% endif %}</h1>
         <p class="subtitle">{{ subtitle }}</p>
       </header>
       <main class="content">

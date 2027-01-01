@@ -197,7 +197,7 @@ class GapReportService:
         for s, e in merged:
             bars.append(
                 {
-                    "kind": "covered",
+                    "kind": "cover",
                     "left": round((s - from_at) / total_span * 100, 2),
                     "width": round(max(0.2, (e - s) / total_span * 100), 2),
                 }
@@ -266,7 +266,10 @@ class GapReportService:
             "groupId": str(group_id),
             "groupName": group_name or str(group_id),
             "days": days,
-            "rangeText": f"最近 {days} 天",
+            "rangeText": (
+                f"{datetime.fromtimestamp(from_at, tz=_SH_TZ).strftime('%m-%d %H:%M')}"
+                f" → {datetime.fromtimestamp(now, tz=_SH_TZ).strftime('%m-%d %H:%M')}"
+            ),
             "coverageText": f"{covered_sec / total_span * 100:.1f}%",
             "gapCount": len(gaps),
             "gapTotalText": _fmt_dur(gap_total),

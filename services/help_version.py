@@ -75,6 +75,15 @@ class HelpVersionService:
             "pluginName": "astrbot_plugin_kh",
             "releases": [
                 {
+                    "version": "1.2.5",
+                    "date": "2027-01-01",
+                    "highlights": [
+                        "修复个人/群发言全景报告图表空白问题：对齐 window.__REPORT_DATA__ 字段结构（total、groupHours、radar/radarAvg、workdayHours/weekendHours、weekdayHours、days60、calendarMonths、wordCloud）。",
+                        "修复个人雷达图群百分位计算、群平均虚线、60天像素指纹与365天热力年历跨周期回溯、双向奔赴判定、Top 5/Top 10/作息榜 Top 5 数量对齐、互动达人标签配色及活跃率/覆盖率百分比符号。",
+                        "修复 bots/gaps/profile-avatar/rhythm/version 五处模板残留的 Jinja2 .length 条件误判，修复空洞检查已覆盖条配色与时间范围文案、关系网 @/回复 与总互动统计口径、头像时长卡片标题、最老/最新 QQ 榜进度条配色，并转义内联 JSON 与等待词云绘制完成。",
+                    ],
+                },
+                {
                     "version": "1.1.0",
                     "date": "2026-12-27",
                     "highlights": [
